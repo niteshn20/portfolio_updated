@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="startupBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F9F9FB"/>
+      <stop offset="100%" stop-color="#EDF7F2"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#startupBg)"/>
+  
+  <rect x="80" y="70" width="640" height="360" rx="14" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1"/>
+  <rect x="80" y="70" width="640" height="44" rx="14" fill="#FAFAFA" stroke="#E5E7EB"/>
+  <text x="400" y="96" font-family="-apple-system, Inter, sans-serif" font-size="12" fill="#9CA3AF" text-anchor="middle">Startup Survival Prediction — Viability Analysis</text>
+
+  <!-- Metrics -->
+  <rect x="110" y="140" width="180" height="110" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="130" y="170" font-family="-apple-system, Inter, sans-serif" font-size="12" fill="#64748B">Survival Probability</text>
+  <text x="130" y="215" font-family="-apple-system, Inter, sans-serif" font-size="36" font-weight="700" fill="#0F172A">84.2%</text>
+
+  <rect x="310" y="140" width="180" height="110" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="330" y="170" font-family="-apple-system, Inter, sans-serif" font-size="12" fill="#64748B">Runway Estimation</text>
+  <text x="330" y="215" font-family="-apple-system, Inter, sans-serif" font-size="36" font-weight="700" fill="#047857">22 mo</text>
+
+  <rect x="510" y="140" width="180" height="110" rx="10" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="530" y="170" font-family="-apple-system, Inter, sans-serif" font-size="12" fill="#64748B">Risk Level</text>
+  <text x="530" y="215" font-family="-apple-system, Inter, sans-serif" font-size="36" font-weight="700" fill="#2563EB">Low</text>
+
+  <!-- Risk Factors & Trajectory -->
+  <rect x="110" y="270" width="580" height="130" rx="10" fill="#F9FAFB" stroke="#F3F4F6"/>
+  <text x="130" y="300" font-family="-apple-system, Inter, sans-serif" font-size="13" font-weight="600" fill="#111827">5-Year Growth &amp; Survival Horizon</text>
+  <!-- Polyline curve -->
+  <polyline points="140,370 240,350 350,320 460,340 570,290 660,280" fill="none" stroke="#10B981" stroke-width="3"/>
+  <circle cx="660" cy="280" r="5" fill="#10B981"/>
+</svg>

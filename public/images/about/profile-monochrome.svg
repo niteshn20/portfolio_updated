@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 750" width="100%" height="100%">
+  <defs>
+    <linearGradient id="monoGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EFEFEF"/>
+      <stop offset="100%" stop-color="#E2E2E2"/>
+    </linearGradient>
+    <radialGradient id="softSpot" cx="50%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#DCDCDC" stop-opacity="0.2"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="600" height="750" rx="20" fill="url(#monoGrad)"/>
+  <rect width="600" height="750" rx="20" fill="url(#softSpot)"/>
+
+  <!-- Geometric Minimalist Portrait Silhouette -->
+  <g fill="#181818" opacity="0.92">
+    <!-- Head & Shoulders Silhouette -->
+    <circle cx="300" cy="270" r="105"/>
+    <path d="M140 680 C140 470, 200 420, 300 420 C400 420, 460 470, 460 680 Z"/>
+  </g>
+
+  <!-- Editorial Typography Overlay -->
+  <rect x="50" y="620" width="500" height="80" rx="12" fill="rgba(255, 255, 255, 0.9)" stroke="#E0E0E0"/>
+  <text x="75" y="652" font-family="-apple-system, Inter, sans-serif" font-size="16" font-weight="700" fill="#000000" letter-spacing="-0.02em">NITESH</text>
+  <text x="75" y="676" font-family="-apple-system, Inter, sans-serif" font-size="13" font-weight="400" fill="#666666">Software Engineering | AI &amp; Machine Learning</text>
+  
+  <circle cx="510" cy="660" r="14" fill="#000000"/>
+  <circle cx="510" cy="660" r="5" fill="#B7EFD0"/>
+</svg>
