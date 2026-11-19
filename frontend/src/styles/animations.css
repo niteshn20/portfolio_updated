@@ -1,0 +1,75 @@
+/* ==================================================
+   ANIMATIONS & KEYFRAMES
+   ================================================== */
+
+/* Subtle Mint Gradient Aura Pulse */
+@keyframes mintPulse {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.08) translate3d(0, -10px, 0);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.7;
+  }
+}
+
+.mint-aura {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+  animation: mintPulse 10s ease-in-out infinite;
+}
+
+/* Subtle Shimmer for interactive cards */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Scroll indicator bounce */
+@keyframes scrollBounce {
+  0%, 20%, 50%, 80%, 100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(6px);
+  }
+  60% {
+    transform: translateY(3px);
+  }
+}
+
+.scroll-indicator-arrow {
+  animation: scrollBounce 2.5s infinite;
+}
+
+/* ==================================================
+   ACCESSIBILITY: PREFERS-REDUCED-MOTION
+   ================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .mint-aura,
+  .floating-element,
+  .scroll-indicator-arrow {
+    animation: none !important;
+  }
+}

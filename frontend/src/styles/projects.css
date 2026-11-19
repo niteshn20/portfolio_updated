@@ -1,0 +1,60 @@
+/* ==================================================
+   PROJECTS PAGE STYLES
+   ================================================== */
+
+.projects-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 3.5rem;
+}
+
+.filter-pill-btn {
+  padding: 0.6rem 1.35rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-secondary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.filter-pill-btn:hover {
+  background-color: #EFEFEF;
+  color: var(--text-primary);
+}
+
+.filter-pill-btn.active {
+  background-color: var(--btn-bg);
+  color: var(--btn-text);
+  border-color: var(--btn-bg);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+.projects-masonry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.25rem;
+}
+
+@media (max-width: 1080px) {
+  .projects-masonry-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .projects-masonry-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.projects-empty-state {
+  text-align: center;
+  padding: 5rem 0;
+  color: var(--text-muted);
+}

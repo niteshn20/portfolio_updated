@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="edgeBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#18181B"/>
+      <stop offset="100%" stop-color="#09090B"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#edgeBg)"/>
+  
+  <rect x="80" y="70" width="640" height="360" rx="14" fill="#1C1C1F" stroke="#27272A" stroke-width="1"/>
+  <rect x="80" y="70" width="640" height="44" rx="14" fill="#27272A" stroke="#3F3F46"/>
+  <circle cx="105" cy="92" r="5" fill="#EF4444"/>
+  <circle cx="120" cy="92" r="5" fill="#F59E0B"/>
+  <circle cx="135" cy="92" r="5" fill="#10B981"/>
+  <text x="400" y="96" font-family="-apple-system, Inter, sans-serif" font-size="12" fill="#A1A1AA" text-anchor="middle">TinyML Intrusion Detection — Edge Microcontroller</text>
+
+  <!-- Metrics Cards on Dark -->
+  <rect x="110" y="140" width="180" height="110" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="130" y="170" font-family="-apple-system, Inter, sans-serif" font-size="12" fill="#A1A1AA">SRAM Footprint</text>
+  <text x="130" y="215" font-family="-apple-system, Inter, sans-serif" font-size="36" font-weight="700" fill="#34D399">18.4 KB</text>
+
+  <rect x="310" y="140" width="180" height="110" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="330" y="170" font-family="-apple-system, Inter, sans-serif" font-size="12" fill="#A1A1AA">Inference Latency</text>
+  <text x="330" y="215" font-family="-apple-system, Inter, sans-serif" font-size="36" font-weight="700" fill="#60A5FA">12 ms</text>
+
+  <rect x="510" y="140" width="180" height="110" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="530" y="170" font-family="-apple-system, Inter, sans-serif" font-size="12" fill="#A1A1AA">Anomaly Detection</text>
+  <text x="530" y="215" font-family="-apple-system, Inter, sans-serif" font-size="36" font-weight="700" fill="#F43F5E">99.1%</text>
+
+  <!-- Live Edge Telemetry Log -->
+  <rect x="110" y="270" width="580" height="130" rx="10" fill="#09090B" stroke="#27272A"/>
+  <text x="130" y="300" font-family="SFMono-Regular, Consolas, monospace" font-size="12" fill="#34D399">[SENSOR] CAN bus packet sniff: ID 0x3F4 - NORMAL (Score: 0.02)</text>
+  <text x="130" y="330" font-family="SFMono-Regular, Consolas, monospace" font-size="12" fill="#34D399">[SENSOR] CAN bus packet sniff: ID 0x3F5 - NORMAL (Score: 0.01)</text>
+  <text x="130" y="360" font-family="SFMono-Regular, Consolas, monospace" font-size="12" fill="#F43F5E">[ALERT] Anomaly flag: High-frequency packet flood detected (Score: 0.98)</text>
+</svg>

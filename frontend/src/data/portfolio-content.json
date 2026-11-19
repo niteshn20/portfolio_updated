@@ -1,0 +1,534 @@
+{
+  "siteSettings": {
+    "heroHeadline": "Machine Learning & Intelligent Systems Engineer",
+    "heroSubtitle": "Building high-performance predictive systems, Retrieval-Augmented Generation architectures, and embedded edge intelligence with mathematical rigor.",
+    "ctaPrimaryText": "Explore Projects",
+    "ctaPrimaryLink": "/projects",
+    "ctaSecondaryText": "Start Conversation",
+    "ctaSecondaryLink": "/contact",
+    "supportingText": "B.Tech in Artificial Intelligence & Data Science with hands-on industrial research in predictive modeling and generative intelligence.",
+    "showcaseImage": "/images/hero/hero-showcase.svg",
+    "showcaseAlt": "Interactive telemetry and model architecture visualization",
+    "stats": [
+      {
+        "number": "96.8%",
+        "label": "Model Prediction Accuracy"
+      },
+      {
+        "number": "6+",
+        "label": "Engineered Production Projects"
+      },
+      {
+        "number": "3",
+        "label": "Industrial Traineeships & Fellowships"
+      },
+      {
+        "number": "1st",
+        "label": "Prize \u2014 ZENFOX'25 National Symposium"
+      }
+    ]
+  },
+  "profile": {
+    "name": "Nitesh",
+    "role": "Machine Learning Engineer & Applied AI Developer",
+    "imageUrl": "/images/about/profile-monochrome.svg",
+    "altText": "Nitesh \u2014 Machine Learning & Software Engineer",
+    "headline": "Bridging Algorithmic Theory and Production Software Engineering",
+    "bioParagraphs": [
+      "I am a passionate software and machine learning engineer focused on designing intelligent, resilient systems. My engineering ethos blends algorithmic rigor with pragmatic full-stack architecture.",
+      "Pursuing my B.Tech in Artificial Intelligence & Data Science, I have developed end-to-end predictive engines, agentic retrieval workflows, and hardware-constrained TinyML architectures across industrial internships and academic research laboratories.",
+      "My technical appointments include Software Engineer Trainee at Venpep Solutions, Research Fellow at IIIT Kottayam's Medical Online Research & Analytics Lab (MORAL), and industrial training at the Siemens Centre of Excellence."
+    ],
+    "technicalPillars": [
+      {
+        "title": "Machine Learning & Statistical Generalization",
+        "body": "Developing predictive pipelines with gradient boosting, neural architectures, feature attribution, and empirical loss minimization."
+      },
+      {
+        "title": "Retrieval-Augmented Intelligence & Agentic AI",
+        "body": "Constructing high-recall hybrid retrieval systems, vector store pipelines, semantic embeddings, and LLM reasoning workflows."
+      },
+      {
+        "title": "Clean Software Architecture & Production Standards",
+        "body": "Authoring strongly typed, test-driven, decoupled systems utilizing modern Python (FastAPI), React 19, TypeScript, and SQL engines."
+      }
+    ],
+    "interests": [
+      "Retrieval-Augmented Generation (RAG)",
+      "Edge Computing & TinyML",
+      "Mathematical Optimization",
+      "Clean Software Architecture",
+      "Autonomous Agentic Workflows"
+    ],
+    "journeyMilestones": [
+      {
+        "year": "2026",
+        "title": "Software Engineer Trainee",
+        "organization": "Venpep Solutions",
+        "description": "Contributed to full-stack modular architectures, component typing, and backend API design."
+      },
+      {
+        "year": "2025",
+        "title": "Research Internship at MORAL",
+        "organization": "IIIT Kottayam",
+        "description": "Formulated predictive healthcare models and computational loss functions under faculty supervision."
+      },
+      {
+        "year": "2025",
+        "title": "1st Place Winner",
+        "organization": "ZENFOX'25 Symposium",
+        "description": "Presented original technical paper on novel neural architecture efficiency."
+      },
+      {
+        "year": "2024",
+        "title": "Industrial Training",
+        "organization": "Siemens Centre of Excellence",
+        "description": "Studied embedded automation, sensor telemetry, and SCADA architectures."
+      }
+    ]
+  },
+  "projects": [
+    {
+      "id": "carvalue-ai",
+      "title": "CarValue.ai \u2014 Used Car Price Predictor",
+      "category": "AI / ML",
+      "shortDescription": "Updated vehicle valuation analytics engine with automated regression.",
+      "fullDescription": "An end-to-end machine learning system trained on extensive vehicle market transactions. Leverages XGBoost and Random Forest algorithms with custom feature engineering on mileage degradation, year deprecation, and brand sentiment.",
+      "technologies": [
+        "Python",
+        "XGBoost",
+        "Scikit-Learn",
+        "FastAPI",
+        "React",
+        "Docker"
+      ],
+      "image": "/images/projects/carvalue.svg",
+      "altText": "CarValue.ai dashboard and regression analysis",
+      "githubUrl": "https://github.com/niteshn20",
+      "liveUrl": "https://github.com/niteshn20",
+      "featured": true,
+      "highlights": [
+        "96.8% regression accuracy with low mean absolute error",
+        "Sub-40ms inference latency through optimized vector pipelines",
+        "Interactive real-time market value sensitivity analysis"
+      ]
+    },
+    {
+      "id": "rag-qa",
+      "title": "Intelligent Legal Document Analysis Engine",
+      "category": "Generative AI",
+      "shortDescription": "Automated clause classification, risk identification, and summarization engine for commercial contract review.",
+      "fullDescription": "Domain-adapted legal language analysis system utilizing transformer attention mechanisms to extract obligations, flag high-risk liability clauses, and generate executive summaries from complex legal agreements.",
+      "technologies": [
+        "Python",
+        "Hugging Face",
+        "PyTorch",
+        "FastAPI",
+        "TypeScript"
+      ],
+      "image": "/images/projects/rag-qa.svg",
+      "altText": "Legal Document Analysis Engine interface",
+      "githubUrl": "https://github.com/niteshn20",
+      "liveUrl": "https://github.com/niteshn20",
+      "featured": true,
+      "highlights": [
+        "Custom fine-tuned legal NER model with 91.5% F1-score",
+        "Automated risk scoring across indemnification and termination clauses",
+        "Interactive side-by-side clause comparison and audit trail"
+      ]
+    },
+    {
+      "id": "tinyml-ids",
+      "title": "TinyML Real-Time Intrusion Detection System",
+      "category": "Embedded Systems",
+      "shortDescription": "Resource-constrained network intrusion detection running on edge microcontrollers with 8-bit quantized neural weights.",
+      "fullDescription": "Ultra-lightweight edge cybersecurity system designed for microcontrollers with sub-256KB RAM budgets. Employs 8-bit integer post-training quantization to classify malicious network packets at line rate without cloud reliance.",
+      "technologies": [
+        "C++",
+        "TensorFlow Lite Micro",
+        "Python",
+        "Edge Impulse",
+        "C"
+      ],
+      "image": "/images/projects/tinyml-ids.svg",
+      "altText": "TinyML Edge Intrusion Detection System",
+      "githubUrl": "https://github.com/niteshn20",
+      "liveUrl": "https://github.com/niteshn20",
+      "featured": true,
+      "highlights": [
+        "Fits inside 180KB RAM footprint with zero cloud dependencies",
+        "94.2% binary classification accuracy across standard attack vectors",
+        "Sub-12ms per-packet inference latency on ARM Cortex-M4"
+      ]
+    },
+    {
+      "id": "documind",
+      "title": "DocuMind \u2014 Agentic RAG Document Assistant",
+      "category": "Generative AI",
+      "shortDescription": "Multimodal conversational intelligence system querying unstructured enterprise documents using LangChain and hybrid vector retrieval.",
+      "fullDescription": "Advanced retrieval-augmented generation platform incorporating hybrid dense-sparse semantic retrieval, contextual reranking, and source attribution verification. Ingests complex PDFs and delivers hallucination-resistant answers.",
+      "technologies": [
+        "Python",
+        "LangChain",
+        "ChromaDB",
+        "FastAPI",
+        "OpenAI",
+        "React"
+      ],
+      "image": "/images/projects/documind.svg",
+      "altText": "DocuMind RAG document assistant interface",
+      "githubUrl": "https://github.com/niteshn20",
+      "liveUrl": "https://github.com/niteshn20",
+      "featured": true,
+      "highlights": [
+        "Contextual chunking pipeline preserving tabular structure",
+        "Exact citation grounding with page-level reference attribution",
+        "Multi-turn conversational memory with session isolation"
+      ]
+    },
+    {
+      "id": "startup-survival",
+      "title": "VenturePulse \u2014 Startup Survival Predictor",
+      "category": "AI / ML",
+      "shortDescription": "Predictive investment risk model forecasting early-stage venture viability from funding rounds and industry signals.",
+      "fullDescription": "Statistical modeling framework utilizing ensemble classification algorithms to evaluate startup survival probability over 3-year and 5-year horizons using Crunchbase and funding dataset signals.",
+      "technologies": [
+        "Python",
+        "Scikit-Learn",
+        "Pandas",
+        "Streamlit",
+        "XGBoost"
+      ],
+      "image": "/images/projects/startup-survival.svg",
+      "altText": "VenturePulse startup survival predictor dashboard",
+      "githubUrl": "https://github.com/niteshn20",
+      "liveUrl": "https://github.com/niteshn20",
+      "featured": true,
+      "highlights": [
+        "Feature attribution analysis using SHAP values",
+        "Balanced handling of heavy class imbalance across failure datasets",
+        "Interactive venture risk assessment calculator"
+      ]
+    },
+    {
+      "id": "student-performance",
+      "title": "EduInsight \u2014 Academic Performance Analytics",
+      "category": "Software Development",
+      "shortDescription": "Updated academic analytics platform with verified machine learning.",
+      "fullDescription": "Comprehensive academic tracking application combining statistical performance prediction with an interactive instructor dashboard. Analyzes historical engagement signals to forecast student outcomes.",
+      "technologies": [
+        "React",
+        "TypeScript",
+        "Node.js",
+        "Python",
+        "Chart.js"
+      ],
+      "image": "/images/projects/placeholder.svg",
+      "altText": "EduInsight academic performance analytics dashboard",
+      "githubUrl": "https://github.com/niteshn20",
+      "liveUrl": "https://github.com/niteshn20",
+      "featured": false,
+      "highlights": [
+        "Early warning indicator flagging at-risk performance drops",
+        "Interactive progress visualization across course cohorts",
+        "Role-based instructor and student dashboard views"
+      ]
+    }
+  ],
+  "experiences": [
+    {
+      "id": "venpep-solutions",
+      "role": "Software Engineer Trainee",
+      "organization": "Venpep Solutions",
+      "location": "Chennai, India",
+      "period": "April 2026 \u2014 September 2026",
+      "description": [
+        "Participated as a Software Engineer Trainee delivering modular, maintainable full-stack software solutions.",
+        "Collaborated with senior software architects on writing clean, type-safe TypeScript code and modular components.",
+        "Contributed to frontend web interfaces and backend API integration following industry software engineering patterns.",
+        "Engaged in standard Agile development sprints, code reviews, and version control best practices."
+      ],
+      "technologies": [
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Web Development",
+        "Git",
+        "Clean Architecture"
+      ]
+    },
+    {
+      "id": "iiit-kottayam",
+      "role": "Research Internship",
+      "organization": "IIIT Kottayam / MORAL (Medical Online Research & Analytics Lab)",
+      "location": "Kottayam, Kerala",
+      "period": "May 2025 \u2014 September 2025",
+      "description": [
+        "Conducted structured research in applied machine learning under faculty supervision at MORAL.",
+        "Explored predictive classification algorithms, loss function formulations, and feature representation techniques.",
+        "Analyzed empirical computational datasets to evaluate model generalization and convergence rates.",
+        "Contributed to technical documentation, research experimental pipelines, and quantitative findings."
+      ],
+      "technologies": [
+        "Machine Learning",
+        "Python",
+        "Data Analysis",
+        "Applied Research",
+        "Statistical Evaluation"
+      ]
+    },
+    {
+      "id": "siemens-coe",
+      "role": "Centre of Excellence Trainee",
+      "organization": "Siemens Centre of Excellence",
+      "location": "Industrial Automation Wing",
+      "period": "December 2024 \u2014 January 2025",
+      "description": [
+        "Completed hands-on industrial training in modern automation architectures and embedded controllers.",
+        "Studied sensor telemetry integration, industrial communication protocols, and programmable hardware interfacing.",
+        "Acquired practical exposure to SCADA workflows, programmable logic controllers (PLCs), and edge sensor networks."
+      ],
+      "technologies": [
+        "Industrial Automation",
+        "PLCs",
+        "Sensors & Actuators",
+        "SCADA",
+        "Embedded Systems"
+      ]
+    }
+  ],
+  "educations": [
+    {
+      "id": "4a8b03d3-f334-425b-96d6-78fa41614808",
+      "degree": "Bachelor of Engineering(B.E.)",
+      "field": "Electronics and Communication Engineering",
+      "institution": "Sri Ramakrishna Institute of Technology",
+      "period": "2022-2026",
+      "grade": "First Class with Distinction",
+      "details": [
+        "Specialized coursework in Deep Learning, Natural Language Processing, Linear Algebra, and Algorithms.",
+        "Consistent academic merit across mathematical foundations, data structures, and statistical computation."
+      ]
+    }
+  ],
+  "skillCategories": [
+    {
+      "id": "programming-languages",
+      "title": "Programming Languages",
+      "description": "Core languages utilized for software development, performance-critical computational routines, and data transformations.",
+      "skills": [
+        {
+          "name": "Python",
+          "level": "Advanced"
+        },
+        {
+          "name": "C++",
+          "level": "Proficient"
+        },
+        {
+          "name": "TypeScript",
+          "level": "Proficient"
+        },
+        {
+          "name": "JavaScript (ES6+)",
+          "level": "Proficient"
+        },
+        {
+          "name": "SQL",
+          "level": "Proficient"
+        },
+        {
+          "name": "C",
+          "level": "Academic"
+        }
+      ]
+    },
+    {
+      "id": "ai-machine-learning",
+      "title": "AI and Machine Learning",
+      "description": "Mathematical modeling, predictive analytics, and deep learning architectures for structured and unstructured signals.",
+      "skills": [
+        {
+          "name": "PyTorch",
+          "level": "Proficient"
+        },
+        {
+          "name": "Scikit-Learn",
+          "level": "Advanced"
+        },
+        {
+          "name": "Pandas & NumPy",
+          "level": "Advanced"
+        },
+        {
+          "name": "OpenCV",
+          "level": "Intermediate"
+        },
+        {
+          "name": "XGBoost & LightGBM",
+          "level": "Advanced"
+        },
+        {
+          "name": "Feature Engineering",
+          "level": "Advanced"
+        }
+      ]
+    },
+    {
+      "id": "generative-ai",
+      "title": "Generative AI",
+      "description": "Architectures for augmented contextual intelligence, semantic search, and large language model orchestration.",
+      "skills": [
+        {
+          "name": "Retrieval-Augmented Generation (RAG)",
+          "level": "Proficient"
+        },
+        {
+          "name": "LangChain",
+          "level": "Proficient"
+        },
+        {
+          "name": "Vector Databases (ChromaDB / FAISS)",
+          "level": "Proficient"
+        },
+        {
+          "name": "Dense & Sparse Embeddings",
+          "level": "Proficient"
+        },
+        {
+          "name": "Prompt Engineering & Few-Shot Learning",
+          "level": "Proficient"
+        },
+        {
+          "name": "Hugging Face Transformers",
+          "level": "Intermediate"
+        }
+      ]
+    },
+    {
+      "id": "software-web",
+      "title": "Software & Web Development",
+      "description": "Clean, scalable full-stack development patterns across decoupled web services and user interfaces.",
+      "skills": [
+        {
+          "name": "React 19 & Next.js",
+          "level": "Proficient"
+        },
+        {
+          "name": "FastAPI",
+          "level": "Advanced"
+        },
+        {
+          "name": "Node.js & Express",
+          "level": "Proficient"
+        },
+        {
+          "name": "PostgreSQL & SQLAlchemy",
+          "level": "Proficient"
+        },
+        {
+          "name": "RESTful API Architecture",
+          "level": "Advanced"
+        },
+        {
+          "name": "Git & Version Control",
+          "level": "Advanced"
+        }
+      ]
+    },
+    {
+      "id": "systems-embedded",
+      "title": "Embedded Systems & Edge AI",
+      "description": "Deploying machine intelligence onto resource-constrained microcontrollers and edge hardware platforms.",
+      "skills": [
+        {
+          "name": "TensorFlow Lite for Microcontrollers",
+          "level": "Proficient"
+        },
+        {
+          "name": "Edge Impulse",
+          "level": "Proficient"
+        },
+        {
+          "name": "Industrial Automation (Siemens SCADA)",
+          "level": "Intermediate"
+        },
+        {
+          "name": "Embedded Hardware Interfacing",
+          "level": "Proficient"
+        },
+        {
+          "name": "Model Quantization & Pruning",
+          "level": "Proficient"
+        }
+      ]
+    }
+  ],
+  "certifications": [
+    {
+      "id": "nptel-python-ds",
+      "title": "Python for Data Science",
+      "issuer": "NPTEL (National Programme on Technology Enhanced Learning)",
+      "date": "Certified",
+      "type": "Certification",
+      "description": "Rigorous evaluation covering algorithmic data manipulation, NumPy arrays, Pandas DataFrames, and statistical data science computation."
+    },
+    {
+      "id": "nptel-intro-ml",
+      "title": "Introduction to Machine Learning",
+      "issuer": "NPTEL (IIT Kharagpur / Madras)",
+      "date": "Certified",
+      "type": "Certification",
+      "description": "Comprehensive study of supervised learning, decision boundaries, neural representations, dimensionality reduction, and Bayesian methods."
+    },
+    {
+      "id": "zenfox-25-winner",
+      "title": "ZENFOX'25 Paper Presentation \u2014 Winner",
+      "issuer": "ZENFOX National Level Technical Symposium",
+      "date": "2025",
+      "type": "Award",
+      "description": "Awarded 1st Place for presenting original technical research on innovative machine learning architectures and implementation feasibility."
+    },
+    {
+      "id": "kct-yugam-25",
+      "title": "KCT Yugam'25 Paper Presentation \u2014 Third Place",
+      "issuer": "Kumaraguru College of Technology (KCT Yugam)",
+      "date": "2025",
+      "type": "Competition",
+      "description": "Recognized with 3rd Place among regional and national competitors for research paper presentation in advanced applied technology."
+    },
+    {
+      "id": "linguaskill-business-english",
+      "title": "Linguaskill Business English",
+      "issuer": "Cambridge Assessment English",
+      "date": "Certified",
+      "type": "Certification",
+      "description": "Certified proficiency in international business communication, technical writing, listening comprehension, and professional discourse."
+    }
+  ],
+  "socialLinks": [
+    {
+      "platform": "GitHub",
+      "url": "https://github.com/niteshn20",
+      "iconName": "github",
+      "label": "github.com/niteshn20"
+    },
+    {
+      "platform": "LinkedIn",
+      "url": "https://www.linkedin.com/in/nnitesh/",
+      "iconName": "linkedin",
+      "label": "linkedin.com/in/nnitesh"
+    },
+    {
+      "platform": "Direct Email",
+      "url": "mailto:niteshn1235@gmail.com",
+      "iconName": "mail",
+      "label": "niteshn1235@gmail.com"
+    }
+  ],
+  "_meta": {
+    "version": 177,
+    "hash": "7898aaa26a357f2cd1c7f82cffebe5f632c943c85f96e6ca7bafc947fc7e1689",
+    "generated_at": "2026-11-19T15:54:36.581588+00:00"
+  }
+}

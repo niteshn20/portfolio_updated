@@ -36,3 +36,7 @@ pnpm-debug.log*
 # Operating System files
 .DS_Store
 Thumbs.db
+
+# Uploaded local development media (Cloudflare R2 used in production)
+frontend/public/images/uploads/*
+!frontend/public/images/uploads/.gitkeep
