@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from enum import Enum
 from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field, ConfigDict
 
@@ -233,6 +234,15 @@ class SocialLinkResponseSchema(SocialLinkCreateSchema):
 
 
 # ---------------- Site Settings ----------------
+class AvailabilityStatusEnum(str, Enum):
+    AVAILABLE = "Available"
+    UNAVAILABLE = "Unavailable"
+    OPEN_TO_WORK = "Open to Work"
+    OPEN_TO_OPPORTUNITIES = "Open to Opportunities"
+    FREELANCING = "Freelancing"
+    CURRENTLY_WORKING = "Currently Working"
+
+
 class SiteSettingsUpdateSchema(BaseModel):
     hero_headline: Optional[str] = None
     hero_subtitle: Optional[str] = None
@@ -241,6 +251,7 @@ class SiteSettingsUpdateSchema(BaseModel):
     cta_secondary_text: Optional[str] = None
     cta_secondary_link: Optional[str] = None
     supporting_text: Optional[str] = None
+    availability_status: Optional[AvailabilityStatusEnum] = None
     showcase_image: Optional[str] = None
     showcase_alt: Optional[str] = None
     stats: Optional[List[Dict[str, str]]] = None
@@ -255,6 +266,7 @@ class SiteSettingsResponseSchema(BaseModel):
     cta_secondary_text: str
     cta_secondary_link: str
     supporting_text: str
+    availability_status: str = "Available"
     showcase_image: str
     showcase_alt: str
     stats: List[Dict[str, str]]

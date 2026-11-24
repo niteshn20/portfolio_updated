@@ -45,6 +45,12 @@ class SiteSettings(Base):
     cta_secondary_text: Mapped[str] = mapped_column(String(100), nullable=False)
     cta_secondary_link: Mapped[str] = mapped_column(String(255), nullable=False)
     supporting_text: Mapped[str] = mapped_column(Text, nullable=False)
+    availability_status: Mapped[str] = mapped_column(
+        String(50),
+        default="Available",
+        nullable=False,
+        server_default="Available",
+    )
     showcase_image: Mapped[str] = mapped_column(Text, nullable=False)
     showcase_alt: Mapped[str] = mapped_column(String(255), nullable=False)
     stats: Mapped[dict] = mapped_column(JSON, default=list, nullable=False)
@@ -191,3 +197,43 @@ class SocialLink(Base):
     icon_name: Mapped[str] = mapped_column(String(100), nullable=False)
     label: Mapped[str] = mapped_column(String(255), default="", nullable=False)
     display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class Inquiry(Base):
+    __tablename__ = "inquiries"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
+    email_status: Mapped[str] = mapped_column(
+        String(50), default="PENDING", nullable=False, index=True
+    )  # PENDING, SENT, FAILED
+    email_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    retry_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    last_attempt_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    locked_until: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    idempotency_key: Mapped[Optional[str]] = mapped_column(
+        String(64), unique=True, nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
+        index=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+        nullable=False,
+    )
+

@@ -9,12 +9,25 @@ const OUTPUT_PATH = path.resolve(__dirname, '../src/data/portfolio-content.json'
 const API_BASE_URL = (process.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 const ENDPOINT = `${API_BASE_URL}/api/portfolio/content`;
 
+const REQUIRED_ENTITIES = [
+  'siteSettings',
+  'profile',
+  'projects',
+  'experiences',
+  'educations',
+  'skillCategories',
+  'certifications',
+  'socialLinks',
+];
+
 async function generateContent() {
   console.log(`[Content Generator] Attempting to fetch published content from: ${ENDPOINT}`);
+  let tempPath = null;
 
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000); // 10s timeout
+    // 30s timeout to allow Render free tier instances to complete cold starts
+    const timeout = setTimeout(() => controller.abort(), 30000);
 
     const response = await fetch(ENDPOINT, {
       signal: controller.signal,
@@ -28,17 +41,34 @@ async function generateContent() {
 
     const data = await response.json();
 
-    // Validate essential fields before overwriting
-    if (!data.projects || !data.profile || !data.siteSettings) {
-      throw new Error('Received payload missing required root keys.');
+    // Validate all eight required entities before proceeding
+    for (const entity of REQUIRED_ENTITIES) {
+      if (!data[entity] || (typeof data[entity] !== 'object')) {
+        throw new Error(`Payload missing or invalid required entity: '${entity}'.`);
+      }
     }
 
-    fs.writeFileSync(OUTPUT_PATH, JSON.stringify(data, null, 2), 'utf-8');
-    console.log(`[Content Generator] SUCCESS: Updated bundled snapshot at ${OUTPUT_PATH}`);
+    if (!data.siteSettings.heroHeadline || !data.profile.name) {
+      throw new Error('Payload missing critical fields (siteSettings.heroHeadline or profile.name).');
+    }
+
+    // Write atomically using a temporary file in the same directory
+    tempPath = `${OUTPUT_PATH}.tmp.${Date.now()}`;
+    fs.writeFileSync(tempPath, JSON.stringify(data, null, 2), 'utf-8');
+    fs.renameSync(tempPath, OUTPUT_PATH);
+    console.log(`[Content Generator] SUCCESS: Atomically updated bundled snapshot at ${OUTPUT_PATH}`);
   } catch (error) {
-    console.warn(`[Content Generator] WARNING: Could not fetch from backend (${error.message}).`);
+    if (tempPath && fs.existsSync(tempPath)) {
+      try {
+        fs.unlinkSync(tempPath);
+      } catch {
+        // ignore cleanup error
+      }
+    }
+
+    console.warn(`[Content Generator] WARNING: Could not fetch valid snapshot from backend (${error.message}).`);
     if (fs.existsSync(OUTPUT_PATH)) {
-      console.log('[Content Generator] Using existing bundled portfolio-content.json snapshot.');
+      console.log('[Content Generator] Retaining existing valid bundled portfolio-content.json snapshot.');
     } else {
       console.error('[Content Generator] FATAL: No existing bundled content file found.');
       process.exit(1);

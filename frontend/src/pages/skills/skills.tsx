@@ -1,11 +1,13 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { skillsData } from './skills';
+import { useSkillCategories } from '../../context/PortfolioContext';
 import { SectionHeading } from '../../components/SectionHeading';
 import '../../styles/skills.css';
 
 export const Skills: React.FC = () => {
-  const { header, categories } = skillsData;
+  const { header } = skillsData;
+  const categories = useSkillCategories();
 
   return (
     <div className="skills-page">

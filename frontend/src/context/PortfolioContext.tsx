@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState } from 'react';
 import bundledData from '../data/portfolio-content.json';
 import {
   PortfolioContent,
@@ -9,6 +9,7 @@ import {
   SocialLinkContent,
 } from '../types/portfolio';
 import { Project, Experience, Certification } from '../types';
+import { BASE_URL } from '../api/client';
 
 export type SyncStatus = 'bundled' | 'syncing' | 'synced' | 'fallback';
 
@@ -26,17 +27,16 @@ const PortfolioContext = createContext<PortfolioContextType>({
   refreshContent: async () => {},
 });
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-
 export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [content, setContent] = useState<PortfolioContent>(defaultContent);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('bundled');
 
-  const fetchContent = async () => {
+  // Opt-in manual refresh helper (used strictly for Admin preview or dev testing; never invoked on public mount)
+  const refreshContent = async () => {
     try {
-      setSyncStatus((prev) => (prev === 'bundled' ? 'syncing' : prev));
+      setSyncStatus('syncing');
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000); // 6s timeout
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
 
       const res = await fetch(`${BASE_URL}/api/portfolio/content`, {
         signal: controller.signal,
@@ -54,17 +54,12 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
       setSyncStatus('fallback');
     } catch {
-      // Backend is sleeping, offline, or timed out. Keep bundled content seamlessly.
       setSyncStatus('fallback');
     }
   };
 
-  useEffect(() => {
-    fetchContent();
-  }, []);
-
   return (
-    <PortfolioContext.Provider value={{ content, syncStatus, refreshContent: fetchContent }}>
+    <PortfolioContext.Provider value={{ content, syncStatus, refreshContent }}>
       {children}
     </PortfolioContext.Provider>
   );

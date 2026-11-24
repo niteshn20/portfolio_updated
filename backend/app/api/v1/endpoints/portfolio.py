@@ -35,6 +35,7 @@ def get_published_content(db: Session = Depends(get_db)) -> Dict[str, Any]:
         "ctaSecondaryText": settings.cta_secondary_text if settings else "Start Conversation",
         "ctaSecondaryLink": settings.cta_secondary_link if settings else "/contact",
         "supportingText": settings.supporting_text if settings else "",
+        "availabilityStatus": settings.availability_status if settings and hasattr(settings, "availability_status") else "Available",
         "showcaseImage": settings.showcase_image if settings else "/images/hero/hero-showcase.svg",
         "showcaseAlt": settings.showcase_alt if settings else "Hero showcase visualization",
         "stats": settings.stats if settings else [],

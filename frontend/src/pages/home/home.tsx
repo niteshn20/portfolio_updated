@@ -2,15 +2,17 @@ import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { homeData } from './home';
-import { usePortfolioContent, useProjects } from '../../context/PortfolioContext';
+import { usePortfolioContent, useProjects, useExperiences } from '../../context/PortfolioContext';
 import { Button } from '../../components/Button';
 import { SectionHeading } from '../../components/SectionHeading';
 import { FeaturedProjectsGallery } from '../../components/FeaturedProjectsGallery';
+import { getStatusMeta } from '../../utils/status';
 import '../../styles/home.css';
 
 export const Home: React.FC = () => {
   const { content } = usePortfolioContent();
   const allProjects = useProjects();
+  const experiences = useExperiences();
 
   const {
     hero: staticHero,
@@ -24,16 +26,29 @@ export const Home: React.FC = () => {
 
   const siteSettings = content.siteSettings;
 
+  const statusMeta = useMemo(() => {
+    return getStatusMeta(siteSettings?.availabilityStatus);
+  }, [siteSettings?.availabilityStatus]);
+
   // Dynamic hero backed by CMS siteSettings with fallback to static values
-  const hero = useMemo(() => ({
-    headline: siteSettings?.heroHeadline || staticHero.headline,
-    subtitle: siteSettings?.heroSubtitle || staticHero.subtitle,
-    ctaText: siteSettings?.ctaPrimaryText || staticHero.ctaText,
-    ctaLink: siteSettings?.ctaPrimaryLink || staticHero.ctaLink,
-    secondaryCtaText: siteSettings?.ctaSecondaryText || staticHero.secondaryCtaText,
-    secondaryCtaLink: siteSettings?.ctaSecondaryLink || staticHero.secondaryCtaLink,
-    supportingText: siteSettings?.supportingText || staticHero.supportingText,
-  }), [siteSettings, staticHero]);
+  const hero = useMemo(() => {
+    const rawHeadline = siteSettings?.heroHeadline?.trim();
+    // Guard against test runner artifacts; fallback to static configuration
+    const validHeadline =
+      rawHeadline && rawHeadline !== 'Test Headline Only'
+        ? rawHeadline
+        : staticHero.headline;
+
+    return {
+      headline: validHeadline,
+      subtitle: siteSettings?.heroSubtitle?.trim() || staticHero.subtitle,
+      ctaText: siteSettings?.ctaPrimaryText?.trim() || staticHero.ctaText,
+      ctaLink: siteSettings?.ctaPrimaryLink?.trim() || staticHero.ctaLink,
+      secondaryCtaText: siteSettings?.ctaSecondaryText?.trim() || staticHero.secondaryCtaText,
+      secondaryCtaLink: siteSettings?.ctaSecondaryLink?.trim() || staticHero.secondaryCtaLink,
+      supportingText: siteSettings?.supportingText?.trim() || staticHero.supportingText,
+    };
+  }, [siteSettings, staticHero]);
 
   // Dynamic stats backed by CMS siteSettings, falling back to static about stats
   const stats = useMemo(() => {
@@ -50,6 +65,21 @@ export const Home: React.FC = () => {
       .slice(0, 5);
   }, [allProjects]);
 
+  const experiencePreviewItems = useMemo(() => {
+    if (experiences && experiences.length > 0) {
+      return experiences.slice(0, 3);
+    }
+    return experiencePreview;
+  }, [experiences, experiencePreview]);
+
+  const aboutBio = useMemo(() => {
+    const paragraphs = content.profile?.bioParagraphs;
+    if (paragraphs && paragraphs.length >= 2) {
+      return { p1: paragraphs[0], p2: paragraphs[1] };
+    }
+    return { p1: aboutIntro.paragraph1, p2: aboutIntro.paragraph2 };
+  }, [content.profile, aboutIntro]);
+
   return (
     <div className="home-page">
       {/* 1. HERO SECTION */}
@@ -63,8 +93,8 @@ export const Home: React.FC = () => {
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             className="hero-pill-badge"
           >
-            <span className="hero-pill-indicator"></span>
-            <span>Available for innovative engineering roles</span>
+            <span className={`hero-pill-indicator ${statusMeta.cssClass}`} aria-hidden="true"></span>
+            <span>{statusMeta.label}</span>
           </motion.div>
 
           <motion.h1
@@ -134,8 +164,8 @@ export const Home: React.FC = () => {
               <h2 className="section-title" style={{ fontSize: 'clamp(1.8rem, 3.5vw, 2.75rem)' }}>
                 {aboutIntro.title}
               </h2>
-              <p>{aboutIntro.paragraph1}</p>
-              <p>{aboutIntro.paragraph2}</p>
+              <p>{aboutBio.p1}</p>
+              <p>{aboutBio.p2}</p>
               <Button to={aboutIntro.readMoreLink} variant="primary" icon={<ArrowRight size={16} />}>
                 {aboutIntro.readMoreText}
               </Button>
@@ -195,7 +225,7 @@ export const Home: React.FC = () => {
         />
 
         <div className="experience-preview-list">
-          {experiencePreview.map((item) => (
+          {experiencePreviewItems.map((item) => (
             <div key={item.id} className="experience-preview-item">
               <div>
                 <h3 className="experience-preview-title">{item.role}</h3>

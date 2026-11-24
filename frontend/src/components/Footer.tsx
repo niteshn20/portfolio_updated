@@ -2,20 +2,24 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Github, Linkedin, Mail } from 'lucide-react';
 import { navItems, sharedSocialLinks } from './navConfig';
+import { useSocialLinks } from '../context/PortfolioContext';
 
 export const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const cmsSocialLinks = useSocialLinks();
+  const socialLinks = (cmsSocialLinks && cmsSocialLinks.length > 0) ? cmsSocialLinks : sharedSocialLinks;
 
   const renderSocialIcon = (iconName: string) => {
-    switch (iconName) {
+    switch (iconName.toLowerCase()) {
       case 'github':
         return <Github size={19} />;
       case 'linkedin':
         return <Linkedin size={19} />;
       case 'mail':
+      case 'email':
         return <Mail size={19} />;
       default:
-        return null;
+        return <Mail size={19} />;
     }
   };
 
@@ -60,7 +64,7 @@ export const Footer: React.FC = () => {
             <div>
               <h4 className="footer-col-title">Connect</h4>
               <ul className="footer-col-links">
-                {sharedSocialLinks.map((social) => (
+                {socialLinks.map((social) => (
                   <li key={social.platform}>
                     <a
                       href={social.url}
@@ -83,7 +87,7 @@ export const Footer: React.FC = () => {
           </p>
 
           <div className="footer-social-row">
-            {sharedSocialLinks.map((social) => (
+            {socialLinks.map((social) => (
               <a
                 key={social.platform}
                 href={social.url}

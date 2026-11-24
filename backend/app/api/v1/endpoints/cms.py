@@ -48,6 +48,7 @@ from app.schemas.cms import (
     OverviewStatsResponseSchema,
     MediaUploadResponseSchema,
 )
+from sqlalchemy import text
 from app.services.audit import log_action
 from app.services.snapshot import generate_and_commit_snapshot
 from app.services.deploy import enqueue_deployment_job, execute_deployment_job
@@ -55,14 +56,66 @@ from app.services.storage import storage_service, ALLOWED_FOLDERS
 
 router = APIRouter()
 
+SNAPSHOT_ADVISORY_LOCK_ID = 847291039
 
-def _commit_and_publish(db: Session, admin_username: str, trigger_source: str = "admin_save"):
-    """Helper to commit DB changes, create version snapshot, and handle deployment queue."""
+
+def _commit_and_publish(db: Session, admin_username: str, trigger_source: str = "admin_save", force: bool = False):
+    """
+    Two-phase reliable publishing workflow:
+    Phase 1: Commit CMS content updates to PostgreSQL (ensuring edits are never lost).
+    Phase 2: Under PostgreSQL transaction advisory lock (847291039):
+             - Generate atomic snapshot from PostgreSQL
+             - Verify schema integrity
+             - Detect hash idempotency
+             - Atomically update local snapshot
+             - Create ContentVersion & DeploymentJob
+             - Execute deployment trigger
+             - If snapshot/deploy fails, record recoverable FAILED DeploymentJob.
+    """
+    # 1. Commit primary CMS data changes so PostgreSQL remains the single source of truth
     db.commit()
-    version, _ = generate_and_commit_snapshot(db, admin_username)
-    job = enqueue_deployment_job(db, version, trigger_source=trigger_source)
-    execute_deployment_job(db, job)
-    db.commit()
+
+    # 2. Acquire transaction-scoped distributed advisory lock in the publishing transaction
+    try:
+        if db.bind and db.bind.dialect.name == "postgresql":
+            db.execute(text(f"SELECT pg_advisory_xact_lock({SNAPSHOT_ADVISORY_LOCK_ID})"))
+
+        version, snapshot_hash, is_new_version = generate_and_commit_snapshot(
+            db, admin_username, force=force
+        )
+
+        # Check if we should trigger deployment
+        latest_job = (
+            db.query(DeploymentJob)
+            .order_by(DeploymentJob.created_at.desc())
+            .first()
+        )
+        should_deploy = is_new_version or force or (latest_job and latest_job.status in ("FAILED", "STALE"))
+
+        if should_deploy:
+            job = enqueue_deployment_job(db, version, trigger_source=trigger_source)
+            execute_deployment_job(db, job)
+
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        # In a separate transaction, record a recoverable FAILED deployment job
+        try:
+            latest_ver = db.query(ContentVersion).order_by(ContentVersion.version.desc()).first()
+            fallback_ver = latest_ver.version if latest_ver else 0
+            failed_job = DeploymentJob(
+                content_version=fallback_ver,
+                status="FAILED",
+                trigger_source=trigger_source,
+                error_message=f"Publishing failed: {str(exc)[:500]}",
+                started_at=datetime.now(timezone.utc),
+                completed_at=datetime.now(timezone.utc),
+            )
+            db.add(failed_job)
+            db.commit()
+        except Exception:
+            db.rollback()
+        raise
 
 
 # ==========================================
@@ -677,6 +730,7 @@ def update_site_settings(
             cta_secondary_text="Contact",
             cta_secondary_link="/contact",
             supporting_text="",
+            availability_status="Available",
             showcase_image="",
             showcase_alt="",
             stats=[],
@@ -685,6 +739,8 @@ def update_site_settings(
 
     update_data = payload.model_dump(exclude_unset=True)
     for key, val in update_data.items():
+        if hasattr(val, "value"):
+            val = val.value
         setattr(settings_obj, key, val)
 
     log_action(db, admin["username"], "site_settings", "default", "UPDATE", update_data)
@@ -714,10 +770,15 @@ def trigger_manual_deployment(
     db: Session = Depends(get_db),
     admin: Dict[str, Any] = Depends(get_current_admin),
 ):
-    version, _ = generate_and_commit_snapshot(db, admin["username"])
-    job = enqueue_deployment_job(db, version, trigger_source="manual_admin_trigger")
-    execute_deployment_job(db, job)
-    log_action(db, admin["username"], "deployment", str(job.id), "TRIGGER", {"version": version})
+    _commit_and_publish(db, admin["username"], trigger_source="manual_admin_trigger", force=True)
+    job = (
+        db.query(DeploymentJob)
+        .order_by(DeploymentJob.created_at.desc())
+        .first()
+    )
+    if not job:
+        raise HTTPException(status_code=500, detail="Failed to initialize deployment job")
+    log_action(db, admin["username"], "deployment", str(job.id), "TRIGGER", {"version": job.content_version})
     db.commit()
     return job
 

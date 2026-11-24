@@ -51,6 +51,7 @@ def seed_database():
                 cta_secondary_text="Start Conversation",
                 cta_secondary_link="/contact",
                 supporting_text="B.Tech in Artificial Intelligence & Data Science with hands-on industrial research in predictive modeling and generative intelligence.",
+                availability_status="Available",
                 showcase_image="/images/hero/hero-showcase.svg",
                 showcase_alt="Interactive telemetry and model architecture visualization",
                 stats=[

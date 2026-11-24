@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { experienceData } from './experience';
 import { useExperiences } from '../../context/PortfolioContext';
@@ -6,15 +6,8 @@ import { SectionHeading } from '../../components/SectionHeading';
 import '../../styles/experience.css';
 
 export const ExperiencePage: React.FC = () => {
-  const { header, timeline: staticTimeline } = experienceData;
-  const cmsExperiences = useExperiences();
-
-  const timeline = useMemo(() => {
-    if (cmsExperiences && cmsExperiences.length > 0) {
-      return cmsExperiences;
-    }
-    return staticTimeline;
-  }, [cmsExperiences, staticTimeline]);
+  const { header } = experienceData;
+  const timeline = useExperiences();
 
   return (
     <div className="experience-page">

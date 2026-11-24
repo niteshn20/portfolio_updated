@@ -61,3 +61,6 @@ class InMemorySlidingWindowRateLimiter(BaseRateLimiter):
 
 # Default singleton instance
 rate_limiter = InMemorySlidingWindowRateLimiter()
+
+# Dedicated rate limiter for public contact submissions (5 submissions per 10 minutes)
+contact_rate_limiter = InMemorySlidingWindowRateLimiter(max_attempts=5, window_seconds=10 * 60)

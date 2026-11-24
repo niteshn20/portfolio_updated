@@ -13,7 +13,7 @@ from app.core.config import settings
 
 @pytest.fixture
 def auth_headers_and_cookies():
-    session_token = create_session_token("nitesh")
+    session_token = create_session_token(settings.ADMIN_USERNAME)
     payload = verify_session_token(session_token)
     csrf_token = create_session_bound_csrf_token(payload["sid"])
     cookies = {
@@ -44,7 +44,7 @@ async def test_upload_unauthorized():
 
 @pytest.mark.anyio
 async def test_upload_missing_csrf():
-    session_token = create_session_token("nitesh")
+    session_token = create_session_token(settings.ADMIN_USERNAME)
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         files = {"file": ("test.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 20, "image/png")}

@@ -75,78 +75,22 @@ export const aboutData: AboutData = {
   educationSection: {
     tag: "EDUCATION & FOUNDATIONS",
     title: "Academic Background",
-    items: [
-      {
-        degree: "Bachelor of Technology",
-        field: "Computer Science & Engineering",
-        institution: "Engineering University / Technical Institute",
-        period: "2022 — 2026",
-        details: [
-          "Core coursework: Data Structures, Algorithms, Operating Systems, Database Management Systems, Machine Learning, Computer Networks, and Distributed Computing.",
-          "Active researcher and participant in technical symposiums, research paper presentations, and machine learning workshops.",
-        ],
-      },
-    ],
+    items: [],
   },
   technicalBackground: {
     tag: "ENGINEERING PHILOSOPHY",
     title: "Technical Background & Approach",
     description: "My engineering approach is built on three core tenets: type safety, end-to-end observability, and sustainable code architecture.",
-    pillars: [
-      {
-        title: "Deterministic & Type-Safe Architecture",
-        body: "I leverage strict TypeScript and strongly typed interfaces across the entire stack. Eliminating runtime surprises through compiler-checked correctness yields robust, long-term maintainability.",
-      },
-      {
-        title: "Grounded Machine Learning",
-        body: "Rather than treating machine learning models as black boxes, I focus on empirical feature analysis, proper data leakage prevention, cross-validation rigor, and verifiable retrieval pipelines.",
-      },
-      {
-        title: "Resource-Conscious Deployment",
-        body: "From TinyML running on 18 KB microcontrollers to microservices deployed on cloud containers, I prioritize minimal latency, low memory footprint, and high execution speed.",
-      },
-    ],
+    pillars: [],
   },
   interests: {
     tag: "FOCUS AREAS",
     title: "Professional & Research Interests",
-    list: [
-      "Artificial Intelligence & Applied Machine Learning",
-      "Retrieval-Augmented Generation (RAG) & Vector Search",
-      "TinyML & Constrained Edge Computing",
-      "Modular Full-Stack Application Architecture",
-      "System Performance & Algorithmic Optimization",
-      "Scientific & Empirical Research Methodologies",
-    ],
+    list: [],
   },
   journey: {
     tag: "CAREER TIMELINE",
     title: "Personal Journey & Growth",
-    milestones: [
-      {
-        year: "2026",
-        title: "Software Engineer Trainee",
-        organization: "Venpep Solutions",
-        description: "Engaged in professional software engineering, modern development workflows, and high-quality web platform delivery.",
-      },
-      {
-        year: "2025",
-        title: "Research Internship",
-        organization: "IIIT Kottayam / MORAL",
-        description: "Investigated applied machine learning models, statistical evaluation methods, and experimental research documentation.",
-      },
-      {
-        year: "2024 — 2025",
-        title: "Siemens Centre of Excellence Training",
-        organization: "Siemens CoE",
-        description: "Advanced training in automation systems, industrial communication protocols, and embedded paradigms.",
-      },
-      {
-        year: "2024",
-        title: "Industrial Workshop & Training",
-        organization: "Southern Railway S&T Workshop",
-        description: "Gained operational insights into critical signal processing, communications infrastructure, and safety-critical engineering systems.",
-      },
-    ],
+    milestones: [],
   },
 };

@@ -21,26 +21,7 @@ export const contactData: ContactPageData = {
     invitationText: "Available for full-time engineering appointments, research initiatives, and ambitious technical projects.",
     email: "contact@nitesh.dev",
     location: "India & Open to Remote Globally",
-    socials: [
-      {
-        platform: "GitHub",
-        url: "https://github.com/niteshn20",
-        iconName: "github",
-        label: "github.com/niteshn20",
-      },
-      {
-        platform: "LinkedIn",
-        url: "https://www.linkedin.com/in/nnitesh/",
-        iconName: "linkedin",
-        label: "linkedin.com/in/nnitesh",
-      },
-      {
-        platform: "Direct Email",
-        url: "mailto:niteshn1235@gmail.com",
-        iconName: "mail",
-        label: "niteshn1235@gmail.com",
-      },
-    ],
+    socials: [],
     formPlaceholders: {
       name: "Your Name",
       email: "your.email@organization.com",

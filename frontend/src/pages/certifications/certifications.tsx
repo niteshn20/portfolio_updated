@@ -2,11 +2,13 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Award, BookOpen, Trophy } from 'lucide-react';
 import { certificationsData } from './certifications';
+import { useCertifications } from '../../context/PortfolioContext';
 import { SectionHeading } from '../../components/SectionHeading';
 import '../../styles/certifications.css';
 
 export const Certifications: React.FC = () => {
-  const { header, certifications } = certificationsData;
+  const { header } = certificationsData;
+  const certifications = useCertifications();
 
   const renderTypeIcon = (type: string) => {
     switch (type) {

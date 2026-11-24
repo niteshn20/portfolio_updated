@@ -51,6 +51,10 @@ const SECTION_TITLES: Record<CMSSection, { title: string; subtitle: string }> = 
     title: 'Security & System Telemetry',
     subtitle: 'Stateless session inspection, timing-safe auth defense, and password management.',
   },
+  inquiries: {
+    title: 'Inquiries & Contact Messages',
+    subtitle: 'Review, manage, search, and respond to incoming visitor submissions.',
+  },
 };
 
 export const AdminHeader: React.FC<AdminHeaderProps> = ({

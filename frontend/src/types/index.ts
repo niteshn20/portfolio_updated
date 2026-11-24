@@ -13,12 +13,14 @@ export interface SocialLink {
   label?: string;
 }
 
-export type ProjectCategory = 
+export type DefaultProjectCategory = 
   | 'All' 
   | 'AI / ML' 
   | 'Generative AI' 
   | 'Software Development' 
   | 'Embedded Systems';
+
+export type ProjectCategory = DefaultProjectCategory | (string & {});
 
 export interface Project {
   id: string;

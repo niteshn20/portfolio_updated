@@ -8,6 +8,7 @@ export interface SiteSettingsContent {
   ctaSecondaryText: string;
   ctaSecondaryLink: string;
   supportingText: string;
+  availabilityStatus: string;
   showcaseImage?: string;
   showcaseAlt?: string;
   stats: { number: string; label: string }[];

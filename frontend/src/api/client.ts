@@ -1,6 +1,6 @@
 import { ApiError } from '../types/api';
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+export const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 // Utility to read a cookie value by name from document.cookie
 export function getCookie(name: string): string | null {
@@ -77,9 +77,25 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     : await response.text();
 
   if (!response.ok) {
-    const errorMessage =
-      (typeof data === 'object' && data !== null && (data.error || data.detail || data.message)) ||
-      `Request failed with status ${response.status}`;
+    let errorMessage = `Request failed with status ${response.status}`;
+    if (typeof data === 'object' && data !== null) {
+      if (typeof data.error === 'string') {
+        errorMessage = data.error;
+      } else if (typeof data.message === 'string') {
+        errorMessage = data.message;
+      } else if (typeof data.detail === 'string') {
+        errorMessage = data.detail;
+      } else if (Array.isArray(data.detail)) {
+        errorMessage = data.detail
+          .map((item: any) => {
+            const field = item.loc ? item.loc.filter((x: string) => x !== 'body').join('.') : '';
+            return field ? `${field}: ${item.msg}` : item.msg;
+          })
+          .join('; ');
+      }
+    } else if (typeof data === 'string' && data.length > 0) {
+      errorMessage = data;
+    }
     throw new ApiError(response.status, errorMessage, data);
   }
 

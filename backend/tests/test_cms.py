@@ -1,3 +1,5 @@
+import os
+import time
 import uuid
 import pytest
 from httpx import AsyncClient, ASGITransport
@@ -5,6 +7,18 @@ from app.main import app
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models.portfolio import SkillCategory
+
+_original_os_replace = os.replace
+
+
+def _windows_safe_replace(src, dst):
+    """Retries os.replace with backoff on Windows if a transient file lock occurs."""
+    for attempt in range(10):
+        try:
+            return _original_os_replace(src, dst)
+        except PermissionError:
+            time.sleep(0.05 * (attempt + 1))
+    return _original_os_replace(src, dst)
 
 
 @pytest.fixture
@@ -35,7 +49,7 @@ async def test_cms_csrf_rejection():
         # 2. Login to get authenticated session cookie and session-bound CSRF token
         login_res = await client.post(
             "/api/admin/auth/login",
-            json={"username": "nitesh", "password": "password_with_username"},
+            json={"username": settings.ADMIN_USERNAME, "password": settings.ADMIN_PASSWORD},
             headers={"Origin": "http://localhost:5173", "X-CSRF-Token": preauth_csrf},
         )
         assert login_res.status_code == 200
@@ -57,8 +71,9 @@ async def test_cms_csrf_rejection():
 
 
 @pytest.mark.anyio
-async def test_cms_overview_and_full_project_crud():
+async def test_cms_overview_and_full_project_crud(monkeypatch):
     """Verifies complete CMS Project lifecycle, audit logging, content versioning, and deploy queue."""
+    monkeypatch.setattr(os, "replace", _windows_safe_replace)
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
@@ -68,7 +83,7 @@ async def test_cms_overview_and_full_project_crud():
 
         login_res = await client.post(
             "/api/admin/auth/login",
-            json={"username": "nitesh", "password": "password_with_username"},
+            json={"username": settings.ADMIN_USERNAME, "password": settings.ADMIN_PASSWORD},
             headers={"Origin": "http://localhost:5173", "X-CSRF-Token": preauth_csrf},
         )
         assert login_res.status_code == 200
@@ -87,53 +102,60 @@ async def test_cms_overview_and_full_project_crud():
 
         # 3. Create a Project
         project_slug = "quantum-agent-test"
-        create_res = await client.post(
-            "/api/admin/cms/projects",
-            json={
-                "id": project_slug,
-                "title": "Quantum Agent Pipeline",
-                "category": "Generative AI",
-                "short_description": "High throughput agentic system.",
-                "full_description": "A complete reinforcement learning system on edge hardware.",
-                "technologies": ["Python", "PyTorch", "FastAPI"],
-                "is_featured": False,
-                "display_order": 99,
-            },
-            headers=auth_headers,
-        )
-        assert create_res.status_code == 201
-        created_project = create_res.json()
-        assert created_project["id"] == project_slug
-        assert created_project["title"] == "Quantum Agent Pipeline"
+        # Pre-cleanup: ensure clean initial state for the test slug
+        await client.delete(f"/api/admin/cms/projects/{project_slug}", headers=auth_headers)
 
-        # 4. Read the Project
-        get_res = await client.get(f"/api/admin/cms/projects/{project_slug}")
-        assert get_res.status_code == 200
-        assert get_res.json()["title"] == "Quantum Agent Pipeline"
+        try:
+            create_res = await client.post(
+                "/api/admin/cms/projects",
+                json={
+                    "id": project_slug,
+                    "title": "Quantum Agent Pipeline",
+                    "category": "Generative AI",
+                    "short_description": "High throughput agentic system.",
+                    "full_description": "A complete reinforcement learning system on edge hardware.",
+                    "technologies": ["Python", "PyTorch", "FastAPI"],
+                    "is_featured": False,
+                    "display_order": 99,
+                },
+                headers=auth_headers,
+            )
+            assert create_res.status_code == 201
+            created_project = create_res.json()
+            assert created_project["id"] == project_slug
+            assert created_project["title"] == "Quantum Agent Pipeline"
 
-        # 5. Update the Project
-        update_res = await client.put(
-            f"/api/admin/cms/projects/{project_slug}",
-            json={"title": "Quantum Agent Pipeline (Updated)"},
-            headers=auth_headers,
-        )
-        assert update_res.status_code == 200
-        assert update_res.json()["title"] == "Quantum Agent Pipeline (Updated)"
+            # 4. Read the Project
+            get_res = await client.get(f"/api/admin/cms/projects/{project_slug}")
+            assert get_res.status_code == 200
+            assert get_res.json()["title"] == "Quantum Agent Pipeline"
 
-        # 6. Reorder Projects
-        reorder_res = await client.post(
-            "/api/admin/cms/projects/reorder",
-            json={"orders": [{"id": project_slug, "display_order": 1}]},
-            headers=auth_headers,
-        )
-        assert reorder_res.status_code == 200
+            # 5. Update the Project
+            update_res = await client.put(
+                f"/api/admin/cms/projects/{project_slug}",
+                json={"title": "Quantum Agent Pipeline (Updated)"},
+                headers=auth_headers,
+            )
+            assert update_res.status_code == 200
+            assert update_res.json()["title"] == "Quantum Agent Pipeline (Updated)"
 
-        # 7. Delete the Project
-        delete_res = await client.delete(
-            f"/api/admin/cms/projects/{project_slug}",
-            headers=auth_headers,
-        )
-        assert delete_res.status_code == 200
+            # 6. Reorder Projects
+            reorder_res = await client.post(
+                "/api/admin/cms/projects/reorder",
+                json={"orders": [{"id": project_slug, "display_order": 1}]},
+                headers=auth_headers,
+            )
+            assert reorder_res.status_code == 200
+
+            # 7. Delete the Project
+            delete_res = await client.delete(
+                f"/api/admin/cms/projects/{project_slug}",
+                headers=auth_headers,
+            )
+            assert delete_res.status_code == 200
+        finally:
+            # Post-cleanup: ensure test record is always deleted even if intermediate assertions fail
+            await client.delete(f"/api/admin/cms/projects/{project_slug}", headers=auth_headers)
 
         # 8. Verify Audit Logs
         audit_res = await client.get("/api/admin/cms/audit-logs?limit=10")
@@ -157,7 +179,7 @@ async def test_skills_and_categories_crud():
         preauth_csrf = csrf_res.json()["csrf_token"]
         login_res = await client.post(
             "/api/admin/auth/login",
-            json={"username": "nitesh", "password": "password_with_username"},
+            json={"username": settings.ADMIN_USERNAME, "password": settings.ADMIN_PASSWORD},
             headers={"Origin": "http://localhost:5173", "X-CSRF-Token": preauth_csrf},
         )
         auth_headers = {
@@ -232,7 +254,7 @@ async def test_deployments_and_manual_trigger():
         preauth_csrf = csrf_res.json()["csrf_token"]
         login_res = await client.post(
             "/api/admin/auth/login",
-            json={"username": "nitesh", "password": "password_with_username"},
+            json={"username": settings.ADMIN_USERNAME, "password": settings.ADMIN_PASSWORD},
             headers={"Origin": "http://localhost:5173", "X-CSRF-Token": preauth_csrf},
         )
         auth_headers = {
@@ -275,7 +297,7 @@ async def test_featured_project_governance():
 
         login_res = await client.post(
             "/api/admin/auth/login",
-            json={"username": "nitesh", "password": "password_with_username"},
+            json={"username": settings.ADMIN_USERNAME, "password": settings.ADMIN_PASSWORD},
             headers={"Origin": "http://localhost:5173", "X-CSRF-Token": preauth_csrf},
         )
         assert login_res.status_code == 200
@@ -283,6 +305,14 @@ async def test_featured_project_governance():
             "Origin": "http://localhost:5173",
             "X-CSRF-Token": login_res.json()["csrf_token"],
         }
+
+        # Fetch initial settings to restore after test
+        settings_initial = await client.get("/api/admin/cms/settings", headers=headers)
+        orig_headline = (
+            settings_initial.json().get("hero_headline")
+            if settings_initial.status_code == 200
+            else "Machine Learning & Intelligent Systems Engineer"
+        )
 
         test_slug_1 = f"test-gov-{uuid.uuid4().hex[:6]}"
         test_slug_2 = f"test-gov-{uuid.uuid4().hex[:6]}"
@@ -344,3 +374,89 @@ async def test_featured_project_governance():
         finally:
             # Clean up test project 1
             await client.delete(f"/api/admin/cms/projects/{test_slug_1}", headers=headers)
+
+
+@pytest.mark.anyio
+async def test_availability_status_governance():
+    """
+    Verifies:
+    1. Default status is 'Available'.
+    2. All 6 valid availability statuses can be persisted.
+    3. Invalid status values are strictly rejected with HTTP 422.
+    4. Public portfolio content endpoint reflects the updated status.
+    5. Partial settings updates preserve the availability status.
+    """
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        # 1. Login to obtain proper session and CSRF cookies
+        csrf_res = await client.get("/api/admin/auth/csrf")
+        preauth_csrf = csrf_res.json()["csrf_token"]
+
+        login_res = await client.post(
+            "/api/admin/auth/login",
+            json={"username": settings.ADMIN_USERNAME, "password": settings.ADMIN_PASSWORD},
+            headers={"Origin": "http://localhost:5173", "X-CSRF-Token": preauth_csrf},
+        )
+        assert login_res.status_code == 200
+        headers = {
+            "Origin": "http://localhost:5173",
+            "X-CSRF-Token": login_res.json()["csrf_token"],
+        }
+
+        # Fetch initial settings to restore after test
+        settings_initial = await client.get("/api/admin/cms/settings", headers=headers)
+        orig_headline = (
+            settings_initial.json().get("hero_headline")
+            if settings_initial.status_code == 200
+            else "Machine Learning & Intelligent Systems Engineer"
+        )
+
+        # 2. Test invalid status rejected with 422
+        res_invalid = await client.put(
+            "/api/admin/cms/settings",
+            json={"availability_status": "Looking for Opportunities"},
+            headers=headers,
+        )
+        assert res_invalid.status_code == 422
+
+        # 3. Test all 6 valid statuses
+        valid_statuses = [
+            "Available",
+            "Unavailable",
+            "Open to Work",
+            "Open to Opportunities",
+            "Freelancing",
+            "Currently Working",
+        ]
+        for status_val in valid_statuses:
+            res = await client.put(
+                "/api/admin/cms/settings",
+                json={"availability_status": status_val},
+                headers=headers,
+            )
+            assert res.status_code == 200
+            assert res.json()["availability_status"] == status_val
+
+            # Verify public endpoint returns this status
+            pub_res = await client.get("/api/portfolio/content")
+            assert pub_res.status_code == 200
+            assert pub_res.json()["siteSettings"]["availabilityStatus"] == status_val
+
+        # 4. Test partial update preserves availability_status
+        res_partial = await client.put(
+            "/api/admin/cms/settings",
+            json={"hero_headline": "Test Headline Only"},
+            headers=headers,
+        )
+        assert res_partial.status_code == 200
+        assert res_partial.json()["availability_status"] == "Currently Working"
+
+        # 5. Restore default status and original headline
+        res_restore = await client.put(
+            "/api/admin/cms/settings",
+            json={"availability_status": "Available", "hero_headline": orig_headline},
+            headers=headers,
+        )
+        assert res_restore.status_code == 200
+        assert res_restore.json()["availability_status"] == "Available"

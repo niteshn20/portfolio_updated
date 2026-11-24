@@ -113,6 +113,7 @@ export interface SiteSettingsData {
   cta_secondary_text: string;
   cta_secondary_link: string;
   supporting_text: string;
+  availability_status: string;
   showcase_image?: string;
   showcase_alt?: string;
   stats: { number: string; label: string }[];
@@ -152,4 +153,34 @@ export type CMSSection =
   | 'certifications'
   | 'social'
   | 'settings'
-  | 'security';
+  | 'security'
+  | 'inquiries';
+
+export interface InquiryItem {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  is_read: boolean;
+  email_status: 'PENDING' | 'SENT' | 'FAILED' | string;
+  email_error?: string | null;
+  idempotency_key?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InquiryStats {
+  total: number;
+  unread: number;
+  read: number;
+  failed_email: number;
+}
+
+export interface InquiryListResponse {
+  items: InquiryItem[];
+  total: number;
+  page: number;
+  per_page: number;
+  unread_count: number;
+}

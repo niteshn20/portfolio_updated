@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { PortfolioProvider } from './context/PortfolioContext';
 import { Navbar } from './components/Navbar';
@@ -25,39 +25,51 @@ import './styles/navbar.css';
 import './styles/components.css';
 import './styles/animations.css';
 
+const AppLayout: React.FC = () => {
+  const location = useLocation();
+  // Exclude public footer on all dynamic admin dashboard routes (e.g. /admin/dashboard, /nitesh/dashboard)
+  const isAdminDashboard = location.pathname.startsWith(ADMIN_DASHBOARD_PATH);
+
+  return (
+    <>
+      <ScrollToTop />
+      {!isAdminDashboard && <Navbar />}
+      <main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/experience" element={<ExperiencePage />} />
+          <Route path="/skills" element={<Skills />} />
+          <Route path="/certifications" element={<Certifications />} />
+          <Route path="/contact" element={<Contact />} />
+
+          {/* Configurable Dynamic Admin Routes */}
+          <Route path={ADMIN_LOGIN_PATH} element={<AdminLogin />} />
+          <Route
+            path={ADMIN_DASHBOARD_PATH}
+            element={
+              <ProtectedRoute>
+                <AdminDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Fallback to Home */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      {!isAdminDashboard && <Footer />}
+    </>
+  );
+};
+
 export const App: React.FC = () => {
   return (
     <AuthProvider>
       <PortfolioProvider>
         <Router>
-          <ScrollToTop />
-          <Navbar />
-          <main>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/projects" element={<Projects />} />
-              <Route path="/experience" element={<ExperiencePage />} />
-              <Route path="/skills" element={<Skills />} />
-              <Route path="/certifications" element={<Certifications />} />
-              <Route path="/contact" element={<Contact />} />
-
-              {/* Configurable Dynamic Admin Routes */}
-              <Route path={ADMIN_LOGIN_PATH} element={<AdminLogin />} />
-              <Route
-                path={ADMIN_DASHBOARD_PATH}
-                element={
-                  <ProtectedRoute>
-                    <AdminDashboard />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Fallback to Home */}
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </main>
-          <Footer />
+          <AppLayout />
         </Router>
       </PortfolioProvider>
     </AuthProvider>

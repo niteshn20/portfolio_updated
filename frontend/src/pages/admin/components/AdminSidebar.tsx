@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   LayoutDashboard,
   User,
@@ -10,8 +11,10 @@ import {
   Share2,
   Sliders,
   ShieldCheck,
+  Mail,
   ExternalLink,
   LogOut,
+  BellRing,
 } from 'lucide-react';
 import { CMSSection } from '../../../types/cms';
 
@@ -21,6 +24,7 @@ interface AdminSidebarProps {
   username: string | null;
   onLogout: () => void;
   isLoggingOut: boolean;
+  unreadInquiries: number;
 }
 
 interface NavItem {
@@ -39,6 +43,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'certifications', label: 'Certifications', icon: <Award size={18} /> },
   { id: 'social', label: 'Social Links', icon: <Share2 size={18} /> },
   { id: 'settings', label: 'SEO & Settings', icon: <Sliders size={18} /> },
+  { id: 'inquiries', label: 'Inquiries', icon: <Mail size={18} /> },
   { id: 'security', label: 'Security & Telemetry', icon: <ShieldCheck size={18} /> },
 ];
 
@@ -48,6 +53,7 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   username,
   onLogout,
   isLoggingOut,
+  unreadInquiries,
 }) => {
   return (
     <aside className="cms-sidebar">
@@ -57,19 +63,26 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           <span>PORTFOLIO CMS</span>
           <span className="brand-dot" />
         </div>
-        <div className="cms-sidebar-user">
+        <Link
+          to="/"
+          className="cms-sidebar-user cms-sidebar-user--link"
+          aria-label="Go to public portfolio homepage"
+        >
           <div className="admin-avatar">{username ? username.charAt(0).toUpperCase() : 'A'}</div>
           <div className="cms-user-text">
             <span className="cms-user-name">{username || 'Administrator'}</span>
             <span className="cms-user-badge">Database Verified</span>
           </div>
-        </div>
+        </Link>
       </div>
 
       {/* Navigation Sections */}
       <nav className="cms-sidebar-nav" aria-label="CMS Navigation">
         {NAV_ITEMS.map((item) => {
           const isActive = activeSection === item.id;
+          const showBell = item.id === 'overview' && unreadInquiries > 0;
+          const badgeLabel = unreadInquiries > 99 ? '99+' : String(unreadInquiries);
+
           return (
             <button
               key={item.id}
@@ -80,7 +93,29 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
             >
               <span className="cms-nav-icon">{item.icon}</span>
               <span className="cms-nav-label">{item.label}</span>
-              {isActive && <span className="cms-nav-indicator" />}
+              {showBell && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  className="cms-unread-bell"
+                  aria-label={`${unreadInquiries} unread ${unreadInquiries === 1 ? 'inquiry' : 'inquiries'} — Open inquiries`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectSection('inquiries');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      onSelectSection('inquiries');
+                    }
+                  }}
+                >
+                  <BellRing size={14} className="cms-unread-bell-icon" aria-hidden="true" />
+                  <span className="cms-unread-badge">{badgeLabel}</span>
+                </span>
+              )}
+              {isActive && !showBell && <span className="cms-nav-indicator" />}
             </button>
           );
         })}

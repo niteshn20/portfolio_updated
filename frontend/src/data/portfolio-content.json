@@ -7,6 +7,7 @@
     "ctaSecondaryText": "Start Conversation",
     "ctaSecondaryLink": "/contact",
     "supportingText": "B.Tech in Artificial Intelligence & Data Science with hands-on industrial research in predictive modeling and generative intelligence.",
+    "availabilityStatus": "Available",
     "showcaseImage": "/images/hero/hero-showcase.svg",
     "showcaseAlt": "Interactive telemetry and model architecture visualization",
     "stats": [
@@ -114,27 +115,28 @@
       ]
     },
     {
-      "id": "rag-qa",
-      "title": "Intelligent Legal Document Analysis Engine",
+      "id": "documind",
+      "title": "DocuMind \u2014 Agentic RAG Document Assistant",
       "category": "Generative AI",
-      "shortDescription": "Automated clause classification, risk identification, and summarization engine for commercial contract review.",
-      "fullDescription": "Domain-adapted legal language analysis system utilizing transformer attention mechanisms to extract obligations, flag high-risk liability clauses, and generate executive summaries from complex legal agreements.",
+      "shortDescription": "Multimodal conversational intelligence system querying unstructured enterprise documents using LangChain and hybrid vector retrieval.",
+      "fullDescription": "Advanced retrieval-augmented generation platform incorporating hybrid dense-sparse semantic retrieval, contextual reranking, and source attribution verification. Ingests complex PDFs and delivers hallucination-resistant answers.",
       "technologies": [
         "Python",
-        "Hugging Face",
-        "PyTorch",
+        "LangChain",
+        "ChromaDB",
         "FastAPI",
-        "TypeScript"
+        "OpenAI",
+        "React"
       ],
-      "image": "/images/projects/rag-qa.svg",
-      "altText": "Legal Document Analysis Engine interface",
+      "image": "/images/projects/documind.svg",
+      "altText": "DocuMind RAG document assistant interface",
       "githubUrl": "https://github.com/niteshn20",
       "liveUrl": "https://github.com/niteshn20",
       "featured": true,
       "highlights": [
-        "Custom fine-tuned legal NER model with 91.5% F1-score",
-        "Automated risk scoring across indemnification and termination clauses",
-        "Interactive side-by-side clause comparison and audit trail"
+        "Contextual chunking pipeline preserving tabular structure",
+        "Exact citation grounding with page-level reference attribution",
+        "Multi-turn conversational memory with session isolation"
       ]
     },
     {
@@ -162,28 +164,27 @@
       ]
     },
     {
-      "id": "documind",
-      "title": "DocuMind \u2014 Agentic RAG Document Assistant",
+      "id": "rag-qa",
+      "title": "Intelligent Legal Document Analysis Engine",
       "category": "Generative AI",
-      "shortDescription": "Multimodal conversational intelligence system querying unstructured enterprise documents using LangChain and hybrid vector retrieval.",
-      "fullDescription": "Advanced retrieval-augmented generation platform incorporating hybrid dense-sparse semantic retrieval, contextual reranking, and source attribution verification. Ingests complex PDFs and delivers hallucination-resistant answers.",
+      "shortDescription": "Automated clause classification, risk identification, and summarization engine for commercial contract review.",
+      "fullDescription": "Domain-adapted legal language analysis system utilizing transformer attention mechanisms to extract obligations, flag high-risk liability clauses, and generate executive summaries from complex legal agreements.",
       "technologies": [
         "Python",
-        "LangChain",
-        "ChromaDB",
+        "Hugging Face",
+        "PyTorch",
         "FastAPI",
-        "OpenAI",
-        "React"
+        "TypeScript"
       ],
-      "image": "/images/projects/documind.svg",
-      "altText": "DocuMind RAG document assistant interface",
+      "image": "/images/projects/rag-qa.svg",
+      "altText": "Legal Document Analysis Engine interface",
       "githubUrl": "https://github.com/niteshn20",
       "liveUrl": "https://github.com/niteshn20",
       "featured": true,
       "highlights": [
-        "Contextual chunking pipeline preserving tabular structure",
-        "Exact citation grounding with page-level reference attribution",
-        "Multi-turn conversational memory with session isolation"
+        "Custom fine-tuned legal NER model with 91.5% F1-score",
+        "Automated risk scoring across indemnification and termination clauses",
+        "Interactive side-by-side clause comparison and audit trail"
       ]
     },
     {
@@ -214,7 +215,7 @@
       "id": "student-performance",
       "title": "EduInsight \u2014 Academic Performance Analytics",
       "category": "Software Development",
-      "shortDescription": "Updated academic analytics platform with verified machine learning.",
+      "shortDescription": "Full-stack educational analytics platform identifying at-risk academic indicators and recommending targeted study interventions.",
       "fullDescription": "Comprehensive academic tracking application combining statistical performance prediction with an interactive instructor dashboard. Analyzes historical engagement signals to forecast student outcomes.",
       "technologies": [
         "React",
@@ -223,7 +224,7 @@
         "Python",
         "Chart.js"
       ],
-      "image": "/images/projects/placeholder.svg",
+      "image": "/images/projects/student-performance.svg",
       "altText": "EduInsight academic performance analytics dashboard",
       "githubUrl": "https://github.com/niteshn20",
       "liveUrl": "https://github.com/niteshn20",
@@ -299,14 +300,15 @@
   ],
   "educations": [
     {
-      "id": "4a8b03d3-f334-425b-96d6-78fa41614808",
-      "degree": "Bachelor of Engineering(B.E.)",
-      "field": "Electronics and Communication Engineering",
-      "institution": "Sri Ramakrishna Institute of Technology",
-      "period": "2022-2026",
+      "id": "ad14e495-8222-45be-9157-25963a0d801e",
+      "degree": "Bachelor of Technology (B.Tech)",
+      "field": "Artificial Intelligence and Data Science",
+      "institution": "Sri Krishna College of Engineering and Technology (SKCET)",
+      "period": "2023 \u2014 2027",
       "grade": "First Class with Distinction",
       "details": [
         "Specialized coursework in Deep Learning, Natural Language Processing, Linear Algebra, and Algorithms.",
+        "Active contributor to technical symposiums and academic machine learning research initiatives.",
         "Consistent academic merit across mathematical foundations, data structures, and statistical computation."
       ]
     }
@@ -355,6 +357,10 @@
         {
           "name": "Scikit-Learn",
           "level": "Advanced"
+        },
+        {
+          "name": "TensorFlow",
+          "level": "Intermediate"
         },
         {
           "name": "Pandas & NumPy",
@@ -527,8 +533,8 @@
     }
   ],
   "_meta": {
-    "version": 177,
-    "hash": "7898aaa26a357f2cd1c7f82cffebe5f632c943c85f96e6ca7bafc947fc7e1689",
-    "generated_at": "2026-11-19T15:54:36.581588+00:00"
+    "version": 342,
+    "hash": "2b0b85e094e0d83863a977c8360bf57549e38f09086ead42804acc7312c49ba2",
+    "generated_at": "2026-11-24T12:16:56.321985+00:00"
   }
 }

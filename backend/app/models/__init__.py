@@ -9,6 +9,7 @@ from app.models.portfolio import (
     Skill,
     Certification,
     SocialLink,
+    Inquiry,
 )
 from app.models.cms_meta import (
     ContentVersion,
@@ -27,6 +28,7 @@ __all__ = [
     "Skill",
     "Certification",
     "SocialLink",
+    "Inquiry",
     "ContentVersion",
     "AuditLog",
     "DeploymentJob",

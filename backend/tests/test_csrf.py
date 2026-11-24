@@ -8,7 +8,7 @@ from app.core.security import (
 
 
 @pytest.mark.anyio
-async def test_untrusted_origin_rejected(client):
+async def test_untrusted_origin_rejected(client, auth_credentials):
     csrf_res = await client.get("/api/admin/auth/csrf")
     csrf_token = csrf_res.json()["csrf_token"]
     csrf_cookie = csrf_res.cookies.get(settings.CSRF_COOKIE_NAME)
@@ -16,7 +16,10 @@ async def test_untrusted_origin_rejected(client):
     # Untrusted origin in POST request
     login_res = await client.post(
         "/api/admin/auth/login",
-        json={"username": "nitesh", "password": "password_with_username"},
+        json={
+            "username": auth_credentials["username"],
+            "password": auth_credentials["password"],
+        },
         headers={
             "X-CSRF-Token": csrf_token,
             "origin": "https://malicious-attacker.com",
@@ -28,13 +31,16 @@ async def test_untrusted_origin_rejected(client):
 
 
 @pytest.mark.anyio
-async def test_csrf_token_mismatch_rejected(client):
+async def test_csrf_token_mismatch_rejected(client, auth_credentials):
     csrf_res = await client.get("/api/admin/auth/csrf")
     csrf_token = csrf_res.json()["csrf_token"]
 
     login_res = await client.post(
         "/api/admin/auth/login",
-        json={"username": "nitesh", "password": "password_with_username"},
+        json={
+            "username": auth_credentials["username"],
+            "password": auth_credentials["password"],
+        },
         headers={"X-CSRF-Token": csrf_token},
         cookies={settings.CSRF_COOKIE_NAME: "tampered_or_different_cookie"},
     )
@@ -64,14 +70,17 @@ async def test_csrf_token_from_another_session_rejected(client):
 
 
 @pytest.mark.anyio
-async def test_csrf_token_rotation_after_login(client):
+async def test_csrf_token_rotation_after_login(client, auth_credentials):
     # Pre-auth token
     csrf_res = await client.get("/api/admin/auth/csrf")
     preauth_token = csrf_res.json()["csrf_token"]
 
     login_res = await client.post(
         "/api/admin/auth/login",
-        json={"username": "nitesh", "password": "password_with_username"},
+        json={
+            "username": auth_credentials["username"],
+            "password": auth_credentials["password"],
+        },
         headers={"X-CSRF-Token": preauth_token},
         cookies={settings.CSRF_COOKIE_NAME: preauth_token},
     )

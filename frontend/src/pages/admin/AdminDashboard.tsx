@@ -32,6 +32,7 @@ import { CertificationsSection } from './sections/CertificationsSection';
 import { SocialLinksSection } from './sections/SocialLinksSection';
 import { SettingsSection } from './sections/SettingsSection';
 import { SecuritySection } from './sections/SecuritySection';
+import { InquiriesSection } from './sections/InquiriesSection';
 import './admin.css';
 
 const VALID_SECTIONS = new Set<CMSSection>([
@@ -45,6 +46,7 @@ const VALID_SECTIONS = new Set<CMSSection>([
   'social',
   'settings',
   'security',
+  'inquiries',
 ]);
 
 export const AdminDashboard: React.FC = () => {
@@ -112,6 +114,18 @@ export const AdminDashboard: React.FC = () => {
   const [latestDeployment, setLatestDeployment] = useState<DeploymentJob | null>(null);
   const [isDeploying, setIsDeploying] = useState(false);
 
+  // Sidebar unread inquiry count — fetched independently so it stays current
+  const [unreadInquiries, setUnreadInquiries] = useState(0);
+
+  const refreshUnreadCount = useCallback(async () => {
+    try {
+      const data = await adminApi.getInquiryStats();
+      setUnreadInquiries(data.unread);
+    } catch {
+      // Non-critical: keep current value on failure, do not reset to 0
+    }
+  }, []);
+
   // CMS Resources State
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [profile, setProfile] = useState<ProfileData | null>(null);
@@ -141,6 +155,11 @@ export const AdminDashboard: React.FC = () => {
       // Session errors handled by ProtectedRoute/AuthContext
     }
   }, []);
+
+  // Fetch unread count on mount
+  useEffect(() => {
+    refreshUnreadCount();
+  }, [refreshUnreadCount]);
 
   useEffect(() => {
     loadOverviewAndTelemetry();
@@ -521,6 +540,7 @@ export const AdminDashboard: React.FC = () => {
         username={username}
         onLogout={handleLogout}
         isLoggingOut={isLoggingOut}
+        unreadInquiries={unreadInquiries}
       />
 
       {/* Main CMS Work Area */}
@@ -622,6 +642,10 @@ export const AdminDashboard: React.FC = () => {
               auditLogs={auditLogs}
               onChangePassword={handleChangePassword}
             />
+          )}
+
+          {activeSection === 'inquiries' && (
+            <InquiriesSection onToast={addToast} onUnreadCountChange={refreshUnreadCount} />
           )}
         </div>
       </main>

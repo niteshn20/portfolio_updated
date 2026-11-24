@@ -21,6 +21,7 @@ class Settings(BaseSettings):
         default=["http://localhost:5173", "http://127.0.0.1:5173"]
     )
     DATABASE_URL: Optional[str] = Field(default=None)
+    TEST_DATABASE_URL: Optional[str] = Field(default=None)
     CLOUDFLARE_DEPLOY_HOOK_URL: Optional[str] = Field(default=None)
 
     # Cloudflare R2 Storage Configuration
@@ -29,6 +30,12 @@ class Settings(BaseSettings):
     R2_SECRET_ACCESS_KEY: Optional[str] = Field(default=None)
     R2_BUCKET_NAME: Optional[str] = Field(default=None)
     R2_PUBLIC_URL: Optional[str] = Field(default=None)
+
+    # Trusted Proxy & IP Extraction Configuration
+    TRUST_PROXY_HEADERS: bool = Field(default=False)
+    TRUSTED_PROXIES: Union[List[str], str] = Field(
+        default=["127.0.0.1", "::1"]
+    )
 
     COOKIE_NAME: str = "admin_session"
     CSRF_COOKIE_NAME: str = "csrf_token"
@@ -41,8 +48,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    @field_validator("CORS_ORIGINS", mode="before")
-    @classmethod
+    @field_validator("CORS_ORIGINS", "TRUSTED_PROXIES", mode="before")
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
         if isinstance(v, str):
             v_trimmed = v.strip()

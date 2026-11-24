@@ -4,8 +4,8 @@
 
 .about-hero-grid {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 4.5rem;
+  grid-template-columns: 360px 1fr;
+  gap: 3.5rem;
   align-items: center;
   margin-bottom: 6rem;
 }
@@ -13,12 +13,16 @@
 @media (max-width: 900px) {
   .about-hero-grid {
     grid-template-columns: 1fr;
-    gap: 3rem;
+    gap: 2.5rem;
   }
 }
 
 .about-photo-frame {
   position: relative;
+  width: 100%;
+  max-width: 360px;
+  justify-self: center;
+  margin: 0 auto;
   border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow: var(--shadow-card);
@@ -31,12 +35,11 @@
   height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  filter: grayscale(100%) contrast(1.05);
-  transition: filter var(--transition-smooth);
+  transition: transform var(--transition-smooth);
 }
 
 .about-photo-frame:hover .about-photo-img {
-  filter: grayscale(90%) contrast(1.08);
+  transform: scale(1.02);
 }
 
 .about-headline-quote {

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Save, Plus, Trash2, Globe } from 'lucide-react';
 import { SiteSettingsData } from '../../../types/cms';
 import { Button } from '../../../components/Button';
+import { AVAILABILITY_STATUSES, getStatusMeta } from '../../../utils/status';
 
 interface SettingsSectionProps {
   settings: SiteSettingsData | null;
@@ -72,6 +73,41 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
       {/* Hero Headline & Subtitle */}
       <div className="admin-panel">
         <div className="admin-panel-title">Hero Section Copy</div>
+
+        {/* Professional Availability Status */}
+        <div className="admin-form-group" style={{ marginBottom: '16px' }}>
+          <label className="admin-label">Professional Availability Status *</label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+            <select
+              className="admin-input"
+              value={formData.availability_status || 'Available'}
+              onChange={(e) => setFormData({ ...formData, availability_status: e.target.value })}
+              style={{ maxWidth: '320px', cursor: 'pointer' }}
+            >
+              {AVAILABILITY_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+
+            {/* Live Indicator Preview */}
+            <div
+              className="hero-pill-badge"
+              style={{ margin: 0, padding: '0.45rem 1rem', display: 'inline-flex' }}
+              title="Live Homepage Hero Indicator Preview"
+            >
+              <span
+                className={`hero-pill-indicator ${getStatusMeta(formData.availability_status).cssClass}`}
+                aria-hidden="true"
+              />
+              <span>{getStatusMeta(formData.availability_status).label}</span>
+            </div>
+          </div>
+          <p className="admin-helper-text" style={{ marginTop: '6px' }}>
+            Controls the interactive indicator dot, color, and work status label displayed at the top of your homepage hero.
+          </p>
+        </div>
 
         <div className="admin-form-group">
           <label className="admin-label">Hero Headline *</label>

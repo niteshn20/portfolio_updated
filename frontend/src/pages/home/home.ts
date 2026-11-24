@@ -1,5 +1,4 @@
 import { Project, Experience } from '../../types';
-import { projectsData } from '../projects/projects';
 
 export interface HomeHeroData {
   headline: string;
@@ -84,7 +83,7 @@ export const homeData: HomeData = {
     viewAllText: "Explore All Projects",
     viewAllLink: "/projects",
   },
-  featuredProjects: projectsData.projects.filter((p) => p.featured).slice(0, 5),
+  featuredProjects: [],
   aboutIntro: {
     tag: "ABOUT NITESH",
     title: "Driven by curiosity, grounded in engineering rigor.",

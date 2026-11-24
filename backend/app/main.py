@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.middleware.csrf import CSRFMiddleware
 from app.api.v1.router import api_v1_router
-from app.api.v1.endpoints import portfolio
+from app.api.v1.endpoints import portfolio, contact
 
 
 @asynccontextmanager
@@ -50,6 +50,7 @@ app.add_middleware(CSRFMiddleware)
 # 3. Mount API Routers
 app.include_router(api_v1_router, prefix="/api/admin")
 app.include_router(portfolio.router, prefix="/api/portfolio", tags=["Public Portfolio"])
+app.include_router(contact.router, prefix="/api/portfolio", tags=["Public Contact"])
 
 
 @app.get("/health", tags=["Health"])

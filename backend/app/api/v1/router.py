@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from app.api.v1.endpoints import auth, admin, cms, account
+from app.api.v1.endpoints import auth, admin, cms, account, inquiries
 
 api_v1_router = APIRouter()
 
@@ -14,3 +14,6 @@ api_v1_router.include_router(cms.router, prefix="/cms", tags=["CMS Content"])
 
 # Mount Account management routes under /account
 api_v1_router.include_router(account.router, prefix="/account", tags=["Admin Account"])
+
+# Mount Inquiries management routes under /inquiries
+api_v1_router.include_router(inquiries.router, prefix="/inquiries", tags=["Inquiries Admin"])

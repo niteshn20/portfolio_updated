@@ -10,9 +10,9 @@ from app.core.security import (
 
 @pytest.mark.anyio
 async def test_timing_safe_compare():
-    assert timing_safe_compare("nitesh", "nitesh") is True
-    assert timing_safe_compare("nitesh", "wrong") is False
-    assert timing_safe_compare("", "nitesh") is False
+    assert timing_safe_compare("test_user", "test_user") is True
+    assert timing_safe_compare("test_user", "wrong") is False
+    assert timing_safe_compare("", "test_user") is False
 
 
 @pytest.mark.anyio
@@ -59,7 +59,7 @@ async def test_future_issued_session_token_rejected():
 
 
 @pytest.mark.anyio
-async def test_login_flow(client):
+async def test_login_flow(client, auth_credentials):
     # 1. Fetch CSRF token
     csrf_res = await client.get("/api/admin/auth/csrf")
     assert csrf_res.status_code == 200
@@ -69,7 +69,10 @@ async def test_login_flow(client):
     # 2. Login with valid credentials
     login_res = await client.post(
         "/api/admin/auth/login",
-        json={"username": "nitesh", "password": "password_with_username"},
+        json={
+            "username": auth_credentials["username"],
+            "password": auth_credentials["password"],
+        },
         headers={"X-CSRF-Token": csrf_token},
         cookies={settings.CSRF_COOKIE_NAME: csrf_cookie},
     )
@@ -87,7 +90,7 @@ async def test_login_flow(client):
     )
     assert me_res.status_code == 200
     assert me_res.json()["authenticated"] is True
-    assert me_res.json()["username"] == "nitesh"
+    assert me_res.json()["username"] == auth_credentials["username"]
 
 
 @pytest.mark.anyio
@@ -100,14 +103,17 @@ async def test_unauthenticated_me_returns_status_cleanly(client):
 
 
 @pytest.mark.anyio
-async def test_login_invalid_credentials_returns_exact_error(client):
+async def test_login_invalid_credentials_returns_exact_error(client, auth_credentials):
     csrf_res = await client.get("/api/admin/auth/csrf")
     csrf_token = csrf_res.json()["csrf_token"]
     csrf_cookie = csrf_res.cookies.get(settings.CSRF_COOKIE_NAME)
 
     login_res = await client.post(
         "/api/admin/auth/login",
-        json={"username": "nitesh", "password": "incorrect_password"},
+        json={
+            "username": auth_credentials["username"],
+            "password": "incorrect_test_password",
+        },
         headers={"X-CSRF-Token": csrf_token},
         cookies={settings.CSRF_COOKIE_NAME: csrf_cookie},
     )

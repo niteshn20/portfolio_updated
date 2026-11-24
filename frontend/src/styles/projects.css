@@ -2,16 +2,47 @@
    PROJECTS PAGE STYLES
    ================================================== */
 
+.projects-filter-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-bottom: 3.5rem;
+  overflow: hidden; /* Avoid page-level horizontal overflow */
+}
+
 .projects-filter-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-bottom: 3.5rem;
+  flex-wrap: nowrap;                 /* Single continuous horizontal row */
+  overflow-x: auto;                  /* Enable horizontal scrolling */
+  max-width: 100%;
+  width: max-content;
+  margin: 0 auto;                    /* Centered when items fit within container */
+  padding: 0.5rem 1.25rem;           /* Safe edge padding so first and last pills aren't cut off */
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch; /* Momentum scrolling on iOS Safari */
+  scrollbar-width: none;             /* Hide scrollbar on Firefox */
+  -ms-overflow-style: none;          /* Hide scrollbar on IE/Edge */
+}
+
+/* Hide scrollbar on WebKit browsers (Chrome, Safari, Edge) */
+.projects-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Spacer after last button to guarantee spacing and prevent right clipping */
+.projects-filter-bar::after {
+  content: '';
+  flex: 0 0 0.25rem;
+  height: 1px;
 }
 
 .filter-pill-btn {
+  flex-shrink: 0;                    /* Keep pills from shrinking or squishing */
+  white-space: nowrap;               /* Keep category titles on a single line */
   padding: 0.6rem 1.35rem;
   font-size: 0.875rem;
   font-weight: 500;
@@ -21,6 +52,7 @@
   border: 1px solid var(--border-light);
   cursor: pointer;
   transition: all var(--transition-fast);
+  user-select: none;
 }
 
 .filter-pill-btn:hover {
@@ -33,6 +65,26 @@
   color: var(--btn-text);
   border-color: var(--btn-bg);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+/* Edge mask gradients on mobile to subtly hint at horizontal scrollability */
+@media (max-width: 768px) {
+  .projects-filter-wrapper {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 16px,
+      black calc(100% - 16px),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 16px,
+      black calc(100% - 16px),
+      transparent 100%
+    );
+  }
 }
 
 .projects-masonry-grid {

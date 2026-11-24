@@ -10,9 +10,9 @@ export const About: React.FC = () => {
     header,
     profile: staticProfile,
     educationSection,
-    technicalBackground,
-    interests,
-    journey,
+    technicalBackground: staticTechnicalBackground,
+    interests: staticInterests,
+    journey: staticJourney,
   } = aboutData;
 
   const cmsEducations = useEducations();
@@ -39,6 +39,27 @@ export const About: React.FC = () => {
     return staticProfile;
   }, [cmsProfile, staticProfile]);
 
+  const pillars = useMemo(() => {
+    if (cmsProfile?.technicalPillars && cmsProfile.technicalPillars.length > 0) {
+      return cmsProfile.technicalPillars;
+    }
+    return staticTechnicalBackground.pillars;
+  }, [cmsProfile, staticTechnicalBackground.pillars]);
+
+  const interestsList = useMemo(() => {
+    if (cmsProfile?.interests && cmsProfile.interests.length > 0) {
+      return cmsProfile.interests;
+    }
+    return staticInterests.list;
+  }, [cmsProfile, staticInterests.list]);
+
+  const milestones = useMemo(() => {
+    if (cmsProfile?.journeyMilestones && cmsProfile.journeyMilestones.length > 0) {
+      return cmsProfile.journeyMilestones;
+    }
+    return staticJourney.milestones;
+  }, [cmsProfile, staticJourney.milestones]);
+
   return (
     <div className="about-page">
       {/* 1. Header & Hero Profile */}
@@ -60,7 +81,7 @@ export const About: React.FC = () => {
               src={profile.image}
               alt={profile.altText}
               className="about-photo-img"
-              width="600"
+              width="500"
               height="750"
             />
           </motion.div>
@@ -114,14 +135,14 @@ export const About: React.FC = () => {
       {/* 3. Technical Background & Engineering Pillars */}
       <section className="section-pad container" aria-label="Technical Background">
         <SectionHeading
-          tag={technicalBackground.tag}
-          title={technicalBackground.title}
-          subtitle={technicalBackground.description}
+          tag={staticTechnicalBackground.tag}
+          title={staticTechnicalBackground.title}
+          subtitle={staticTechnicalBackground.description}
           centered={false}
         />
 
         <div className="pillars-grid">
-          {technicalBackground.pillars.map((pillar, idx) => (
+          {pillars.map((pillar, idx) => (
             <motion.div
               key={idx}
               className="pillar-card"
@@ -141,13 +162,13 @@ export const About: React.FC = () => {
       {/* 4. Professional Interests */}
       <section className="section-pad container" aria-label="Professional Interests">
         <SectionHeading
-          tag={interests.tag}
-          title={interests.title}
+          tag={staticInterests.tag}
+          title={staticInterests.title}
           centered={false}
         />
 
         <div className="interests-grid">
-          {interests.list.map((interest, idx) => (
+          {interestsList.map((interest, idx) => (
             <div key={idx} className="interest-item">
               <span className="interest-dot"></span>
               <span>{interest}</span>
@@ -159,13 +180,13 @@ export const About: React.FC = () => {
       {/* 5. Personal Journey Timeline */}
       <section className="section-pad container" aria-label="Personal Journey">
         <SectionHeading
-          tag={journey.tag}
-          title={journey.title}
+          tag={staticJourney.tag}
+          title={staticJourney.title}
           centered={false}
         />
 
         <div className="journey-timeline">
-          {journey.milestones.map((m, idx) => (
+          {milestones.map((m, idx) => (
             <div key={idx} className="journey-node">
               <div className="journey-year">{m.year}</div>
               <h3 className="journey-title">{m.title}</h3>

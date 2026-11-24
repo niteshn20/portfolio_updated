@@ -20,6 +20,9 @@ import {
   SiteSettingsData,
   DeploymentJob,
   AuditLogEntry,
+  InquiryItem,
+  InquiryStats,
+  InquiryListResponse,
 } from '../types/cms';
 
 export const adminApi = {
@@ -337,6 +340,54 @@ export const adminApi = {
     return apiClient('/api/admin/cms/media/upload', {
       method: 'POST',
       body: formData,
+    });
+  },
+
+  // ---------------- Inquiries Inbox ----------------
+  async getInquiryStats(): Promise<InquiryStats> {
+    return apiClient<InquiryStats>('/api/admin/inquiries/stats', {
+      method: 'GET',
+    });
+  },
+
+  async getInquiries(params?: {
+    page?: number;
+    per_page?: number;
+    status?: string;
+    search?: string;
+  }): Promise<InquiryListResponse> {
+    const searchParams = new URLSearchParams();
+    if (params?.page) searchParams.set('page', params.page.toString());
+    if (params?.per_page) searchParams.set('per_page', params.per_page.toString());
+    if (params?.status) searchParams.set('status', params.status);
+    if (params?.search) searchParams.set('search', params.search);
+    const qs = searchParams.toString();
+    return apiClient<InquiryListResponse>(`/api/admin/inquiries${qs ? `?${qs}` : ''}`, {
+      method: 'GET',
+    });
+  },
+
+  async getInquiry(id: string): Promise<InquiryItem> {
+    return apiClient<InquiryItem>(`/api/admin/inquiries/${id}`, {
+      method: 'GET',
+    });
+  },
+
+  async markInquiryRead(id: string): Promise<InquiryItem> {
+    return apiClient<InquiryItem>(`/api/admin/inquiries/${id}/read`, {
+      method: 'PATCH',
+    });
+  },
+
+  async markInquiryUnread(id: string): Promise<InquiryItem> {
+    return apiClient<InquiryItem>(`/api/admin/inquiries/${id}/unread`, {
+      method: 'PATCH',
+    });
+  },
+
+  async deleteInquiry(id: string): Promise<{ message: string }> {
+    return apiClient<{ message: string }>(`/api/admin/inquiries/${id}`, {
+      method: 'DELETE',
     });
   },
 };
