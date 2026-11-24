@@ -44,6 +44,28 @@ RENDER_INTERNAL_HOST_REGEX = re.compile(
     re.IGNORECASE,
 )
 
+# ---------------------------------------------------------------------------
+# Verified Supabase PostgreSQL Hostname Patterns
+# ---------------------------------------------------------------------------
+# Direct connection endpoint:
+# Format: db.<project-ref>.supabase.co (Port 5432, User: postgres)
+SUPABASE_DIRECT_HOST_REGEX = re.compile(
+    r"^db\.([a-zA-Z0-9_-]+)\.supabase\.co$",
+    re.IGNORECASE,
+)
+
+# Shared session pooler endpoint:
+# Format: aws-<index>-<region>.pooler.supabase.com (Port 5432, User: postgres.<project-ref>)
+SUPABASE_POOLER_HOST_REGEX = re.compile(
+    r"^aws-[0-9]+-[a-zA-Z0-9-]+\.pooler\.supabase\.com$",
+    re.IGNORECASE,
+)
+
+# Supabase project reference format: strictly 20 lowercase alphabetic characters
+SUPABASE_PROJECT_REF_REGEX = re.compile(
+    r"^[a-z]{20}$"
+)
+
 LOCAL_LOOPBACK_HOSTS = (
     "localhost",
     "127.0.0.1",
@@ -317,6 +339,98 @@ def validate_production_database_safety(url: Optional[str], is_process_env: bool
             "Production safety violation: Database URL is missing a target database name."
         )
 
+    # 6. Reject Render Web Service domains (.onrender.com)
+    if host.endswith(".onrender.com") or host == "onrender.com":
+        raise ProductionDatabaseSafetyError(
+            f"Production safety violation: Hostname '{host}' is a Render Web Service domain, not a PostgreSQL endpoint."
+        )
+
+    # 7. Approved host validation using exact Render and Supabase patterns
+    is_render_external = bool(RENDER_EXTERNAL_HOST_REGEX.match(host))
+    is_render_internal = bool(RENDER_INTERNAL_HOST_REGEX.match(host))
+    supabase_direct_match = SUPABASE_DIRECT_HOST_REGEX.match(host)
+    supabase_pooler_match = SUPABASE_POOLER_HOST_REGEX.match(host)
+    is_supabase = bool(supabase_direct_match or supabase_pooler_match)
+
+    if not (is_render_internal or is_render_external or is_supabase):
+        raise ProductionDatabaseSafetyError(
+            f"Production safety violation: Hostname '{host}' does not belong to an approved production host "
+            "(verified Render PostgreSQL or Supabase endpoint)."
+        )
+
+    # Validate Supabase-specific identity, port, and username requirements
+    if is_supabase:
+        project_ref = os.environ.get("SUPABASE_PROJECT_REF", "").strip()
+        if not project_ref:
+            try:
+                from app.core.config import settings
+                project_ref = (getattr(settings, "SUPABASE_PROJECT_REF", None) or "").strip()
+            except Exception:
+                pass
+
+        if not project_ref:
+            raise ProductionDatabaseSafetyError(
+                "Production safety violation: SUPABASE_PROJECT_REF configuration is required "
+                "when targeting a Supabase production database."
+            )
+
+        if not SUPABASE_PROJECT_REF_REGEX.match(project_ref):
+            raise ProductionDatabaseSafetyError(
+                f"Production safety violation: Invalid SUPABASE_PROJECT_REF format '{project_ref}'. "
+                "Expected exactly 20 lowercase alphabetic characters (format '^[a-z]{20}$')."
+            )
+
+        if supabase_direct_match:
+            # Preserve raw netloc host case for strict project reference validation
+            raw_netloc = parsed.netloc.rsplit("@", 1)[-1].strip()
+            raw_host = raw_netloc.split(":")[0] if ":" in raw_netloc and not raw_netloc.endswith("]") else raw_netloc
+            raw_match = SUPABASE_DIRECT_HOST_REGEX.match(raw_host)
+            host_ref = raw_match.group(1) if raw_match else supabase_direct_match.group(1)
+            if not SUPABASE_PROJECT_REF_REGEX.match(host_ref):
+                raise ProductionDatabaseSafetyError(
+                    f"Production safety violation: Supabase direct hostname project reference '{host_ref}' "
+                    "is invalid. Expected exactly 20 lowercase alphabetic characters (format '^[a-z]{20}$')."
+                )
+            if host_ref != project_ref:
+                raise ProductionDatabaseSafetyError(
+                    f"Production safety violation: Supabase direct hostname project reference '{host_ref}' "
+                    f"does not match configured SUPABASE_PROJECT_REF '{project_ref}'."
+                )
+            if parsed.port is not None and parsed.port != 5432:
+                raise ProductionDatabaseSafetyError(
+                    f"Production safety violation: Supabase direct connection requires port 5432 (got {parsed.port})."
+                )
+            username = (parsed.username or "").strip()
+            if username != "postgres":
+                raise ProductionDatabaseSafetyError(
+                    f"Production safety violation: Supabase direct connection requires username 'postgres' (got '{username}')."
+                )
+
+        if supabase_pooler_match:
+            if parsed.port is not None and parsed.port != 5432:
+                raise ProductionDatabaseSafetyError(
+                    f"Production safety violation: Supabase session pooler connection requires port 5432 (got {parsed.port}). "
+                    "Transaction pooler (port 6543) is not permitted."
+                )
+            username = (parsed.username or "").strip()
+            if not username.startswith("postgres."):
+                raise ProductionDatabaseSafetyError(
+                    f"Production safety violation: Supabase session pooler username '{username}' "
+                    "must follow 'postgres.<project-ref>' format."
+                )
+            user_ref = username.split("postgres.", 1)[1]
+            if not SUPABASE_PROJECT_REF_REGEX.match(user_ref):
+                raise ProductionDatabaseSafetyError(
+                    f"Production safety violation: Supabase session pooler project reference '{user_ref}' "
+                    "in username is invalid. Expected exactly 20 lowercase alphabetic characters (format '^[a-z]{20}$')."
+                )
+            expected_username = f"postgres.{project_ref}"
+            if username != expected_username:
+                raise ProductionDatabaseSafetyError(
+                    f"Production safety violation: Supabase session pooler username '{username}' "
+                    f"does not match expected '{expected_username}'."
+                )
+
     # 4 & 5. Reject development and test database names and patterns (SEC-02)
     RESERVED_DEV_SYSTEM_DB_NAMES = {
         "portfolio",
@@ -324,7 +438,6 @@ def validate_production_database_safety(url: Optional[str], is_process_env: bool
         "portfolio-dev",
         "portfolio_test",
         "portfolio-test",
-        "postgres",
         "template0",
         "template1",
     }
@@ -343,25 +456,15 @@ def validate_production_database_safety(url: Optional[str], is_process_env: bool
             f"Production safety violation: Target database name '{db_name}' is a reserved development or system database (contains development indicators). "
             "Production operations must target production databases (e.g. 'portfolio_prod')."
         )
+    if db_name == "postgres":
+        if not is_supabase:
+            raise ProductionDatabaseSafetyError(
+                "Production safety violation: Target database name 'postgres' is a reserved development or system database. "
+                "It is only permitted for verified Supabase production endpoints."
+            )
 
-    # 6. Reject Render Web Service domains (.onrender.com)
-    if host.endswith(".onrender.com") or host == "onrender.com":
-        raise ProductionDatabaseSafetyError(
-            f"Production safety violation: Hostname '{host}' is a Render Web Service domain, not a PostgreSQL endpoint."
-        )
-
-    # 7. Approved host validation using exact Render patterns
-    is_external = bool(RENDER_EXTERNAL_HOST_REGEX.match(host))
-    is_internal = bool(RENDER_INTERNAL_HOST_REGEX.match(host))
-
-    if not (is_internal or is_external):
-        raise ProductionDatabaseSafetyError(
-            f"Production safety violation: Hostname '{host}' does not belong to an approved production host or "
-            "match verified Render PostgreSQL endpoint patterns ('dpg-<id>[-a][.<region>-postgres].render.com' "
-            "or 'dpg-<id>[-a][.render.internal|.internal]')."
-        )
-
-    # 8. SSL requirements for external hosts
+    # 8. SSL requirements for external hosts (Render external or Supabase)
+    is_external = is_render_external or is_supabase
     if is_external:
         query_params = parse_qs(parsed.query)
         sslmode_values = [v.lower() for v in query_params.get("sslmode", [])]

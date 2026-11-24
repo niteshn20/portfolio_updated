@@ -24,12 +24,24 @@ class Settings(BaseSettings):
     TEST_DATABASE_URL: Optional[str] = Field(default=None)
     CLOUDFLARE_DEPLOY_HOOK_URL: Optional[str] = Field(default=None)
 
-    # Cloudflare R2 Storage Configuration
+    # Cloudflare R2 Storage Configuration (Retained for backward compatibility)
     R2_ACCOUNT_ID: Optional[str] = Field(default=None)
     R2_ACCESS_KEY_ID: Optional[str] = Field(default=None)
     R2_SECRET_ACCESS_KEY: Optional[str] = Field(default=None)
     R2_BUCKET_NAME: Optional[str] = Field(default=None)
     R2_PUBLIC_URL: Optional[str] = Field(default=None)
+
+    # Generalized S3 / Supabase Storage Configuration
+    STORAGE_PROVIDER: str = Field(default="supabase")
+    STORAGE_ENDPOINT_URL: Optional[str] = Field(default=None)
+    STORAGE_REGION: Optional[str] = Field(default=None)
+    STORAGE_ACCESS_KEY_ID: Optional[str] = Field(default=None)
+    STORAGE_SECRET_ACCESS_KEY: Optional[str] = Field(default=None)
+    STORAGE_BUCKET_NAME: Optional[str] = Field(default=None)
+    STORAGE_PUBLIC_URL: Optional[str] = Field(default=None)
+
+    # Supabase Project Identity Reference
+    SUPABASE_PROJECT_REF: Optional[str] = Field(default=None)
 
     # Trusted Proxy & IP Extraction Configuration
     TRUST_PROXY_HEADERS: bool = Field(default=False)
@@ -73,8 +85,26 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT.lower() == "production"
 
     def validate_production_storage(self) -> None:
-        """Enforces that production has all required Cloudflare R2 credentials."""
-        if self.is_production:
+        """Enforces that production has all required storage credentials."""
+        if not self.is_production:
+            return
+
+        provider = (self.STORAGE_PROVIDER or "supabase").strip().lower()
+        if provider == "supabase":
+            missing = []
+            if not self.STORAGE_ENDPOINT_URL:
+                missing.append("STORAGE_ENDPOINT_URL")
+            if not (self.STORAGE_ACCESS_KEY_ID or self.R2_ACCESS_KEY_ID):
+                missing.append("STORAGE_ACCESS_KEY_ID")
+            if not (self.STORAGE_SECRET_ACCESS_KEY or self.R2_SECRET_ACCESS_KEY):
+                missing.append("STORAGE_SECRET_ACCESS_KEY")
+            if not (self.STORAGE_BUCKET_NAME or self.R2_BUCKET_NAME):
+                missing.append("STORAGE_BUCKET_NAME")
+            if missing:
+                raise ValueError(
+                    f"Production startup failed: Supabase Storage configuration missing: {', '.join(missing)}"
+                )
+        elif provider == "r2":
             missing = [
                 k
                 for k in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME")
@@ -84,6 +114,8 @@ class Settings(BaseSettings):
                 raise ValueError(
                     f"Production startup failed: Cloudflare R2 credentials missing: {', '.join(missing)}"
                 )
+        else:
+            raise ValueError(f"Production startup failed: Unsupported STORAGE_PROVIDER '{self.STORAGE_PROVIDER}'.")
 
     @property
     def cookie_secure(self) -> bool:

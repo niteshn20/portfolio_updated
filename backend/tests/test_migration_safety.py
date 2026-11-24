@@ -505,3 +505,537 @@ def test_sanitize_db_url_masks_sensitive_query_parameters():
     assert "sslmode=require" in sanitized
     assert "application_name=portfolio" in sanitized
     assert "connect_timeout=10" in sanitized
+
+
+# ===========================================================================
+# Phase 2B-1: Supabase PostgreSQL Compatibility Tests
+# ===========================================================================
+
+def test_supabase_direct_connection_accepts_matching_project_ref(monkeypatch):
+    """Verifies that Supabase direct connection is accepted when SUPABASE_PROJECT_REF matches."""
+    project_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", project_ref)
+    url = f"postgresql://postgres:mysecretpass@db.{project_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    resolved = resolve_migration_url(x_args={"env": "production"})
+    assert "postgresql+psycopg://" in resolved
+    assert f"db.{project_ref}.supabase.co" in resolved
+    assert "postgres" in resolved
+
+
+@pytest.mark.parametrize("pooler_host", [
+    "aws-0-us-east-1.pooler.supabase.com",
+    "aws-1-eu-central-1.pooler.supabase.com",
+    "aws-2-ap-southeast-1.pooler.supabase.com",
+])
+def test_supabase_session_pooler_accepts_matching_project_ref(monkeypatch, pooler_host):
+    """Verifies that Supabase session pooler on port 5432 is accepted with matching user project ref."""
+    project_ref = "tquhyyqnvxydzvvqvxzq"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", project_ref)
+    url = f"postgresql://postgres.{project_ref}:mysecretpass@{pooler_host}:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    resolved = resolve_migration_url(x_args={"env": "production"})
+    assert "postgresql+psycopg://" in resolved
+    assert pooler_host in resolved
+    assert f"postgres.{project_ref}" in resolved
+
+
+def test_supabase_direct_connection_rejects_mismatched_project_ref(monkeypatch):
+    """Verifies rejection when direct hostname does not match configured SUPABASE_PROJECT_REF."""
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", "correctprojectrefabc")
+    url = "postgresql://postgres:pass@db.wrongprojectrefxyzab.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    with pytest.raises(ProductionDatabaseSafetyError, match="does not match configured SUPABASE_PROJECT_REF"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+def test_supabase_session_pooler_rejects_mismatched_username_project_ref(monkeypatch):
+    """Verifies rejection when pooler username does not match configured SUPABASE_PROJECT_REF."""
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", "correctprojectrefabc")
+    url = "postgresql://postgres.wrongprojectrefxyzab:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    with pytest.raises(ProductionDatabaseSafetyError, match="does not match expected 'postgres.correctprojectrefabc'"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+def test_supabase_session_pooler_rejects_transaction_pooler_port_6543(monkeypatch):
+    """Verifies that transaction pooler port 6543 is rejected for migration and session safety."""
+    project_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", project_ref)
+    url = f"postgresql://postgres.{project_ref}:pass@aws-0-us-east-1.pooler.supabase.com:6543/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    with pytest.raises(ProductionDatabaseSafetyError, match="requires port 5432.*Transaction pooler"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+def test_supabase_direct_connection_rejects_non_postgres_username(monkeypatch):
+    """Verifies that direct connection strictly requires 'postgres' as the username."""
+    project_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", project_ref)
+    url = f"postgresql://customuser:pass@db.{project_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    with pytest.raises(ProductionDatabaseSafetyError, match="requires username 'postgres'"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+def test_supabase_rejects_arbitrary_or_malformed_hostnames(monkeypatch):
+    """Verifies rejection of arbitrary, malformed, or fake Supabase hostnames."""
+    project_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", project_ref)
+
+    unapproved_urls = [
+        "postgresql://postgres:pass@fake-supabase.co:5432/postgres?sslmode=require",
+        "postgresql://postgres:pass@supabase.com:5432/postgres?sslmode=require",
+        f"postgresql://postgres:pass@db.{project_ref}.supabase.com:5432/postgres?sslmode=require",
+        f"postgresql://postgres.{project_ref}:pass@aws-0-us-east-1.pooler.unrelated.com:5432/postgres?sslmode=require",
+        f"postgresql://postgres.{project_ref}:pass@pooler.supabase.com:5432/postgres?sslmode=require",
+    ]
+    for bad_url in unapproved_urls:
+        monkeypatch.setenv("DATABASE_URL", bad_url)
+        with pytest.raises(ProductionDatabaseSafetyError, match="does not belong to an approved production host"):
+            resolve_migration_url(x_args={"env": "production"})
+
+
+def test_supabase_rejects_missing_sslmode(monkeypatch):
+    """Verifies that Supabase endpoints without sslmode=require are rejected."""
+    project_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", project_ref)
+
+    url_no_ssl = f"postgresql://postgres:pass@db.{project_ref}.supabase.co:5432/postgres"
+    monkeypatch.setenv("DATABASE_URL", url_no_ssl)
+    with pytest.raises(ProductionDatabaseSafetyError, match="requires sslmode=require"):
+        resolve_migration_url(x_args={"env": "production"})
+
+    url_disabled_ssl = f"postgresql://postgres:pass@db.{project_ref}.supabase.co:5432/postgres?sslmode=disable"
+    monkeypatch.setenv("DATABASE_URL", url_disabled_ssl)
+    with pytest.raises(ProductionDatabaseSafetyError, match="requires sslmode=require"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+def test_postgres_database_name_rejected_on_non_supabase_hosts(monkeypatch):
+    """Verifies that database name 'postgres' is strictly rejected on Render or other hosts."""
+    url = "postgresql://user:pass@dpg-c123.render.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    with pytest.raises(ProductionDatabaseSafetyError, match="reserved (?:development or )?system database.*only permitted for verified Supabase"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+def test_supabase_rejects_missing_or_invalid_project_ref_env(monkeypatch):
+    """Verifies that missing or invalid SUPABASE_PROJECT_REF is rejected."""
+    monkeypatch.delenv("SUPABASE_PROJECT_REF", raising=False)
+    url = "postgresql://postgres:pass@db.abcdefghijklmnopqrst.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    with pytest.raises(ProductionDatabaseSafetyError, match="SUPABASE_PROJECT_REF configuration is required"):
+        resolve_migration_url(x_args={"env": "production"})
+
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", "short")
+    with pytest.raises(ProductionDatabaseSafetyError, match="Invalid SUPABASE_PROJECT_REF format"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_direct_host_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies direct hostname with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{invalid_len_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_pooler_username_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies pooler username with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{invalid_len_ref}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_underscore", [
+    "abcdefghijklmnop_rst",
+    "_bcdefghijklmnopqrst",
+    "abcdefghijklmnopqrs_",
+])
+def test_supabase_pooler_username_rejects_underscore(monkeypatch, ref_with_underscore):
+    """OBS-03: Verifies pooler username with an underscore is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{ref_with_underscore}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+def test_supabase_url_credential_sanitization():
+    """Verifies that sanitize_db_url and sanitize_error_message sanitize Supabase connection URLs."""
+    project_ref = "abcdefghijklmnopqrst"
+    url = f"postgresql://postgres.{project_ref}:SuperSecretPass123@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require&token=tok_secret"
+    sanitized = sanitize_db_url(url)
+    assert "SuperSecretPass123" not in sanitized
+    assert "tok_secret" not in sanitized
+    assert f"postgres.{project_ref}:***@aws-0-us-east-1.pooler.supabase.com" in sanitized
+    assert "token=***" in sanitized
+    assert "sslmode=require" in sanitized
+
+    # Error message sanitization
+    err_msg = f"OperationalError: password authentication failed for user 'postgres.{project_ref}' at {url}"
+    prod_err = sanitize_error_message(err_msg, raw_url=url, is_production=True)
+    assert "SuperSecretPass123" not in prod_err
+    assert "OperationalError" not in prod_err
+    assert "Production database migration failed" in prod_err
+
+
+# ===========================================================================
+# Phase 2B-1.1: Strict 20-character Lowercase Reference Validation Tests
+# ===========================================================================
+
+@pytest.mark.parametrize("valid_ref", [
+    "abcdefghijklmnopqrst",
+    "tquhyyqnvxydzvvqvxzq",
+    "zyxwvutsrqponmlkjihg",
+    "qqqqqqqqqqqqqqqqqqqq",
+])
+def test_supabase_project_ref_accepts_valid_twenty_lowercase_chars(monkeypatch, valid_ref):
+    """Verifies that project reference validator accepts strictly 20 lowercase alphabetic characters."""
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+
+    # Direct connection
+    direct_url = f"postgresql://postgres:pass@db.{valid_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", direct_url)
+    assert valid_ref in resolve_migration_url(x_args={"env": "production"})
+
+    # Session pooler connection
+    pooler_url = f"postgresql://postgres.{valid_ref}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", pooler_url)
+    assert valid_ref in resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_underscore", [
+    "abcdefghijklmnop_rst",
+    "_bcdefghijklmnopqrst",
+    "abcdefghijklmnopqrs_",
+])
+def test_supabase_project_ref_rejects_underscores(monkeypatch, ref_with_underscore):
+    """Task 2: Verifies that project references containing underscores are strictly rejected."""
+    # 1. Configured SUPABASE_PROJECT_REF has underscore
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", ref_with_underscore)
+    direct_url = f"postgresql://postgres:pass@db.{ref_with_underscore}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", direct_url)
+    with pytest.raises(ProductionDatabaseSafetyError, match="Invalid SUPABASE_PROJECT_REF format"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_direct_host_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies direct hostname with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{invalid_len_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_pooler_username_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies pooler username with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{invalid_len_ref}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_underscore", [
+    "abcdefghijklmnop_rst",
+    "_bcdefghijklmnopqrst",
+    "abcdefghijklmnopqrs_",
+])
+def test_supabase_pooler_username_rejects_underscore(monkeypatch, ref_with_underscore):
+    """OBS-03: Verifies pooler username with an underscore is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{ref_with_underscore}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+    # 2. Configured ref is valid, but hostname has underscore
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{ref_with_underscore}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_uppercase", [
+    "ABCDEFGHIJKLMNOPQRST",
+    "abcdefghijklmnopqrsT",
+    "Abcdefghijklmnopqrst",
+])
+def test_supabase_project_ref_rejects_uppercase(monkeypatch, ref_with_uppercase):
+    """Task 2: Verifies that uppercase characters are strictly rejected in project references."""
+    # 1. Configured SUPABASE_PROJECT_REF has uppercase
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", ref_with_uppercase)
+    direct_url = f"postgresql://postgres:pass@db.{ref_with_uppercase}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", direct_url)
+    with pytest.raises(ProductionDatabaseSafetyError, match="Invalid SUPABASE_PROJECT_REF format"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_direct_host_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies direct hostname with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{invalid_len_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_pooler_username_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies pooler username with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{invalid_len_ref}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_underscore", [
+    "abcdefghijklmnop_rst",
+    "_bcdefghijklmnopqrst",
+    "abcdefghijklmnopqrs_",
+])
+def test_supabase_pooler_username_rejects_underscore(monkeypatch, ref_with_underscore):
+    """OBS-03: Verifies pooler username with an underscore is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{ref_with_underscore}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+    # 2. Configured ref is valid, but direct hostname has uppercase
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{ref_with_uppercase}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+    # 3. Configured ref is valid, but pooler username has uppercase
+    url_bad_user = f"postgresql://postgres.{ref_with_uppercase}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_digits", [
+    "abcdefghijklmnop1234",
+    "12345678901234567890",
+    "abcdefghijklmnopqr01",
+])
+def test_supabase_project_ref_rejects_numbers(monkeypatch, ref_with_digits):
+    """Task 2: Verifies that numbers/digits are strictly rejected in project references."""
+    # 1. Configured SUPABASE_PROJECT_REF has numbers
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", ref_with_digits)
+    direct_url = f"postgresql://postgres:pass@db.{ref_with_digits}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", direct_url)
+    with pytest.raises(ProductionDatabaseSafetyError, match="Invalid SUPABASE_PROJECT_REF format"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_direct_host_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies direct hostname with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{invalid_len_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_pooler_username_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies pooler username with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{invalid_len_ref}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_underscore", [
+    "abcdefghijklmnop_rst",
+    "_bcdefghijklmnopqrst",
+    "abcdefghijklmnopqrs_",
+])
+def test_supabase_pooler_username_rejects_underscore(monkeypatch, ref_with_underscore):
+    """OBS-03: Verifies pooler username with an underscore is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{ref_with_underscore}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+    # 2. Direct host has numbers
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{ref_with_digits}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+    # 3. Pooler username has numbers
+    url_bad_user = f"postgresql://postgres.{ref_with_digits}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_length_ref", [
+    "a",                      # 1 char
+    "abcdefghijklmnop",       # 16 chars (shorter than 20)
+    "abcdefghijklmnopqrs",    # 19 chars (shorter than 20)
+    "abcdefghijklmnopqrstu",  # 21 chars (longer than 20)
+    "abcdefghijklmnopqrstuvwxyz", # 26 chars (longer than 20)
+])
+def test_supabase_project_ref_rejects_non_twenty_length(monkeypatch, invalid_length_ref):
+    """Task 2: Verifies rejection of references shorter or longer than exactly 20 characters."""
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", invalid_length_ref)
+    url = f"postgresql://postgres:pass@db.{invalid_length_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url)
+
+    with pytest.raises(ProductionDatabaseSafetyError, match="Invalid SUPABASE_PROJECT_REF format"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_direct_host_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies direct hostname with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{invalid_len_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_pooler_username_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies pooler username with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{invalid_len_ref}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_underscore", [
+    "abcdefghijklmnop_rst",
+    "_bcdefghijklmnopqrst",
+    "abcdefghijklmnopqrs_",
+])
+def test_supabase_pooler_username_rejects_underscore(monkeypatch, ref_with_underscore):
+    """OBS-03: Verifies pooler username with an underscore is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{ref_with_underscore}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_direct_host_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies direct hostname with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_host = f"postgresql://postgres:pass@db.{invalid_len_ref}.supabase.co:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_host)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("invalid_len_ref", [
+    "abcdefghijklmnopqrs",    # 19 characters (too short)
+    "abcdefghijklmnopqrstu",  # 21 characters (too long)
+])
+def test_supabase_pooler_username_rejects_invalid_length(monkeypatch, invalid_len_ref):
+    """OBS-02: Verifies pooler username with 19 or 21 chars is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{invalid_len_ref}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})
+
+
+@pytest.mark.parametrize("ref_with_underscore", [
+    "abcdefghijklmnop_rst",
+    "_bcdefghijklmnopqrst",
+    "abcdefghijklmnopqrs_",
+])
+def test_supabase_pooler_username_rejects_underscore(monkeypatch, ref_with_underscore):
+    """OBS-03: Verifies pooler username with an underscore is rejected when configured ref is valid."""
+    valid_ref = "abcdefghijklmnopqrst"
+    monkeypatch.setenv("SUPABASE_PROJECT_REF", valid_ref)
+    url_bad_user = f"postgresql://postgres.{ref_with_underscore}:pass@aws-0-us-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
+    monkeypatch.setenv("DATABASE_URL", url_bad_user)
+    with pytest.raises(ProductionDatabaseSafetyError, match="is invalid|does not match"):
+        resolve_migration_url(x_args={"env": "production"})

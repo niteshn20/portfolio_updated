@@ -68,24 +68,38 @@ FRONTEND_UPLOADS_BASE = (
 
 class StorageService:
     def __init__(self):
+        self.provider = (settings.STORAGE_PROVIDER or "supabase").strip().lower()
+        self.access_key = settings.STORAGE_ACCESS_KEY_ID or settings.R2_ACCESS_KEY_ID
+        self.secret_key = settings.STORAGE_SECRET_ACCESS_KEY or settings.R2_SECRET_ACCESS_KEY
+        self.bucket_name = settings.STORAGE_BUCKET_NAME or settings.R2_BUCKET_NAME
+
+        if settings.STORAGE_ENDPOINT_URL:
+            self.endpoint_url = settings.STORAGE_ENDPOINT_URL.rstrip("/")
+        elif settings.R2_ACCOUNT_ID:
+            self.endpoint_url = f"https://{settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+        else:
+            self.endpoint_url = None
+
+        self.region_name = settings.STORAGE_REGION or ("auto" if self.provider == "r2" else "us-east-1")
+
         self.is_configured = bool(
-            settings.R2_ACCESS_KEY_ID
-            and settings.R2_SECRET_ACCESS_KEY
-            and settings.R2_BUCKET_NAME
-            and settings.R2_ACCOUNT_ID
+            self.access_key
+            and self.secret_key
+            and self.bucket_name
+            and self.endpoint_url
         )
 
         if self.is_configured:
-            # S3 client configured specifically for Cloudflare R2
-            endpoint_url = f"https://{settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+            # S3 client with SigV4, Path-style addressing (required by Supabase), and standard retries
             self.client = boto3.client(
                 "s3",
-                endpoint_url=endpoint_url,
-                aws_access_key_id=settings.R2_ACCESS_KEY_ID,
-                aws_secret_access_key=settings.R2_SECRET_ACCESS_KEY,
-                region_name="auto",
+                endpoint_url=self.endpoint_url,
+                aws_access_key_id=self.access_key,
+                aws_secret_access_key=self.secret_key,
+                region_name=self.region_name,
                 config=Config(
                     signature_version="s3v4",
+                    s3={"addressing_style": "path"},
                     retries={"max_attempts": 3, "mode": "standard"},
                 ),
             )
@@ -231,10 +245,10 @@ class StorageService:
         storage_key = f"{folder}/{filename}"
         return storage_key, filename
 
-    def _sync_put_object_r2(self, key: str, file_bytes: bytes, content_type: str) -> None:
+    def _sync_put_object_s3(self, key: str, file_bytes: bytes, content_type: str) -> None:
         """Synchronous boto3 S3 call executed in worker thread pool."""
         self.client.put_object(
-            Bucket=settings.R2_BUCKET_NAME,
+            Bucket=self.bucket_name,
             Key=key,
             Body=file_bytes,
             ContentType=content_type,
@@ -250,8 +264,8 @@ class StorageService:
     ) -> Dict[str, Any]:
         """
         Validates and uploads an image asset.
-        Uses Cloudflare R2 when configured; falls back to local Vite-served directory in development.
-        Strictly raises an error if R2 is unconfigured in production.
+        Uses configured S3 storage (Supabase / R2) when configured; falls back to local Vite-served directory in development.
+        Strictly raises an error if storage is unconfigured in production.
         """
         if folder not in ALLOWED_FOLDERS:
             raise ValueError(f"Invalid folder '{folder}'. Permitted: {', '.join(sorted(ALLOWED_FOLDERS))}")
@@ -265,8 +279,7 @@ class StorageService:
         if not self.is_configured:
             if settings.is_production:
                 raise RuntimeError(
-                    "FATAL: Cloudflare R2 credentials (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, "
-                    "R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME) are required in production."
+                    f"FATAL: Production storage is not configured for provider '{self.provider}'."
                 )
 
             # Local development fallback: write to frontend/public/images/uploads/{folder}/
@@ -286,22 +299,29 @@ class StorageService:
                 "storage_provider": "local_dev",
             }
 
-        # 3. Cloudflare R2 Upload (Offloaded to worker thread pool)
-        await asyncio.to_thread(self._sync_put_object_r2, storage_key, file_bytes, canonical_mime)
+        # 3. Cloud S3 Upload (Offloaded to worker thread pool)
+        await asyncio.to_thread(self._sync_put_object_s3, storage_key, file_bytes, canonical_mime)
 
-        # 4. Construct Public CDN URL
-        if settings.R2_PUBLIC_URL:
-            base_url = settings.R2_PUBLIC_URL.rstrip("/")
+        # 4. Construct Public CDN / Bucket URL
+        public_base = settings.STORAGE_PUBLIC_URL or settings.R2_PUBLIC_URL
+        if public_base:
+            base_url = public_base.rstrip("/")
             public_url = f"{base_url}/{storage_key}"
+        elif self.provider == "supabase" and self.endpoint_url:
+            if "/storage/v1/s3" in self.endpoint_url:
+                base_endpoint = self.endpoint_url.replace("/storage/v1/s3", "")
+                public_url = f"{base_endpoint}/storage/v1/object/public/{self.bucket_name}/{storage_key}"
+            else:
+                public_url = f"{self.endpoint_url}/{self.bucket_name}/{storage_key}"
         else:
-            public_url = f"https://{settings.R2_BUCKET_NAME}.r2.cloudflarestorage.com/{storage_key}"
+            public_url = f"https://{self.bucket_name}.r2.cloudflarestorage.com/{storage_key}"
 
         return {
             "url": public_url,
             "filename": filename,
             "content_type": canonical_mime,
             "size_bytes": len(file_bytes),
-            "storage_provider": "r2",
+            "storage_provider": self.provider,
         }
 
 
