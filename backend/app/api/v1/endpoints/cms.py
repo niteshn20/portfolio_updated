@@ -1,3 +1,4 @@
+import logging
 import uuid
 from typing import List, Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File, Form
@@ -55,6 +56,7 @@ from app.services.deploy import enqueue_deployment_job, execute_deployment_job
 from app.services.storage import storage_service, ALLOWED_FOLDERS
 
 router = APIRouter()
+cms_logger = logging.getLogger("app.error")
 
 SNAPSHOT_ADVISORY_LOCK_ID = 847291039
 
@@ -844,11 +846,15 @@ async def upload_media_asset(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(ve),
         )
-    except RuntimeError as re:
+    except RuntimeError as exc:
+        cms_logger.error(
+            "Media upload storage error method=POST path=/api/admin/cms/media/upload exception_class=%s",
+            type(exc).__name__,
+        )
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(re),
-        )
+            detail="Media upload failed due to an internal storage error.",
+        ) from None
 
     # Log action to audit ledger
     log_action(

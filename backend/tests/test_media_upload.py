@@ -245,3 +245,31 @@ async def test_upload_media_and_project_persistence(auth_headers_and_cookies):
         # 4. Clean up test project
         del_res = await ac.delete(f"/api/admin/cms/projects/{test_proj_id}", headers=headers)
         assert del_res.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_upload_runtime_error_does_not_expose_internal_details(auth_headers_and_cookies, monkeypatch):
+    from unittest.mock import AsyncMock, patch
+
+    headers, cookies = auth_headers_and_cookies
+    png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+
+    transport = ASGITransport(app=app)
+    with patch(
+        "app.api.v1.endpoints.cms.storage_service.upload_asset",
+        new=AsyncMock(side_effect=RuntimeError("FATAL: provider=r2 bucket=internal-prod-media")),
+    ):
+        async with AsyncClient(transport=transport, base_url="http://test") as ac:
+            ac.cookies.update(cookies)
+            res = await ac.post(
+                "/api/admin/cms/media/upload",
+                files={"file": ("sample.png", png_bytes, "image/png")},
+                data={"folder": "projects"},
+                headers=headers,
+            )
+            assert res.status_code == 500
+            detail = res.json()["detail"]
+            assert detail == "Media upload failed due to an internal storage error."
+            assert "internal-prod-media" not in detail
+            assert "r2" not in detail.lower()

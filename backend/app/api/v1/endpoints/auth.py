@@ -90,7 +90,7 @@ def login(
             },
         )
 
-    # 2. Database verification (Argon2id) with resilient env fallback
+    # 2. Database verification (Argon2id); plaintext env fallback strictly disabled in production
     authenticated_user = None
     try:
         db_user = db.query(AdminUser).filter(AdminUser.username == payload.username.strip()).first()
@@ -98,11 +98,12 @@ def login(
             if db_user.is_active and verify_password(db_user.password_hash, payload.password):
                 authenticated_user = db_user.username
     except Exception:
-        # If DB connection fails, proceed to fallback
-        pass
+        # Never fall back to hardcoded credentials on DB errors in production
+        if settings.is_production:
+            authenticated_user = None
 
-    if not authenticated_user:
-        # Fallback to timing-safe check against settings.ADMIN_USERNAME / ADMIN_PASSWORD
+    if not authenticated_user and not settings.is_production:
+        # Local-development-only fallback against configured ADMIN_USERNAME / ADMIN_PASSWORD
         user_matches = timing_safe_compare(payload.username.strip(), settings.ADMIN_USERNAME)
         pass_matches = timing_safe_compare(payload.password, settings.ADMIN_PASSWORD)
         if user_matches and pass_matches:

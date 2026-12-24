@@ -18,21 +18,32 @@ CSRF_PROTECTED_PATHS = {
 
 
 class CSRFMiddleware(BaseHTTPMiddleware):
+    def __init__(self, app, app_settings=None):
+        super().__init__(app)
+        self._settings = app_settings
+
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        active_settings = self._settings or settings
         if request.method in STATE_CHANGING_METHODS:
             # 1. Origin Header Validation
             origin = request.headers.get("origin")
             if origin:
-                allowed_origins = (
-                    settings.CORS_ORIGINS
-                    if isinstance(settings.CORS_ORIGINS, list)
-                    else [settings.CORS_ORIGINS]
+                origin_normalized = origin.strip().rstrip("/")
+                raw_origins = (
+                    active_settings.CORS_ORIGINS
+                    if isinstance(active_settings.CORS_ORIGINS, list)
+                    else [active_settings.CORS_ORIGINS]
                 )
-                origin_valid = origin in allowed_origins
+                allowed_origins = set()
+                for o in raw_origins:
+                    normalized = str(o).strip().rstrip("/")
+                    if normalized and normalized != "*":
+                        allowed_origins.add(normalized)
+                origin_valid = origin_normalized in allowed_origins
                 # In development, accept localhost/127.0.0.1 on any port
-                if not origin_valid and not settings.is_production:
+                if not origin_valid and not active_settings.is_production:
                     from urllib.parse import urlparse
-                    parsed = urlparse(origin)
+                    parsed = urlparse(origin_normalized)
                     if parsed.hostname in ("localhost", "127.0.0.1"):
                         origin_valid = True
 
@@ -53,7 +64,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
 
             if is_csrf_protected:
                 header_token = request.headers.get("X-CSRF-Token")
-                cookie_token = request.cookies.get(settings.CSRF_COOKIE_NAME)
+                cookie_token = request.cookies.get(active_settings.CSRF_COOKIE_NAME)
 
                 if not header_token or not cookie_token:
                     return JSONResponse(
@@ -80,7 +91,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                         )
                 else:
                     # Authenticated endpoint (e.g. logout) -> bind to current session
-                    session_token = request.cookies.get(settings.COOKIE_NAME)
+                    session_token = request.cookies.get(active_settings.COOKIE_NAME)
                     session_payload = verify_session_token(session_token)
                     if not session_payload:
                         return JSONResponse(

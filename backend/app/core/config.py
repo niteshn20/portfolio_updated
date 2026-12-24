@@ -7,12 +7,73 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 ENV_FILE_PATH = BACKEND_DIR / ".env"
 
+DEFAULT_SESSION_SECRET = "c8e7b4194f4a3c18b7625de02d8471c6e1a9035fd792e3458bfa792415d86214"
+KNOWN_PLACEHOLDER_SESSION_SECRETS = {
+    DEFAULT_SESSION_SECRET,
+    "generate_at_least_32_characters_random_hex_string",
+}
+
+
+def _parse_string_list(
+    v: Union[str, List[str]],
+    strip_trailing_slash: bool = False,
+    reject_wildcard: bool = False,
+) -> List[str]:
+    """Parses JSON-array or comma-separated string settings into a clean list of strings."""
+    items: Optional[List[object]] = None
+    if isinstance(v, str):
+        v_trimmed = v.strip()
+        if not v_trimmed:
+            return []
+        looks_like_json_container = (
+            v_trimmed.startswith("[")
+            or v_trimmed.endswith("]")
+            or v_trimmed.startswith("{")
+            or v_trimmed.endswith("}")
+        )
+        if looks_like_json_container:
+            try:
+                parsed = json.loads(v_trimmed)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Invalid JSON list configuration: {exc.msg}") from None
+            if not isinstance(parsed, list):
+                raise ValueError("JSON configuration must be an array of strings.")
+            items = parsed
+        else:
+            try:
+                scalar_check = json.loads(v_trimmed)
+            except json.JSONDecodeError:
+                items = v_trimmed.split(",")
+            else:
+                if not isinstance(scalar_check, list):
+                    raise ValueError(
+                        "Configuration must be a JSON array of strings or comma-separated string."
+                    )
+                items = scalar_check
+    elif isinstance(v, list):
+        items = v
+    else:
+        raise ValueError("Configuration must be a list of strings or a string.")
+
+    cleaned: List[str] = []
+    for item in items:
+        if not isinstance(item, str):
+            raise ValueError("Configuration list entries must all be strings.")
+        val = item.strip()
+        if strip_trailing_slash:
+            val = val.rstrip("/")
+        if reject_wildcard and val == "*":
+            raise ValueError("Wildcard '*' is not permitted in CORS_ORIGINS.")
+        if val:
+            cleaned.append(val)
+    return cleaned
+
 
 class Settings(BaseSettings):
     ADMIN_USERNAME: str = Field(default="nitesh")
     ADMIN_PASSWORD: str = Field(default="password_with_username")
     SESSION_SECRET: str = Field(
-        default="c8e7b4194f4a3c18b7625de02d8471c6e1a9035fd792e3458bfa792415d86214",
+        default=DEFAULT_SESSION_SECRET,
         min_length=32,
     )
     ENVIRONMENT: str = Field(default="development")
@@ -60,17 +121,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    @field_validator("CORS_ORIGINS", "TRUSTED_PROXIES", mode="before")
+    @field_validator("CORS_ORIGINS", mode="before")
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
-        if isinstance(v, str):
-            v_trimmed = v.strip()
-            if v_trimmed.startswith("[") and v_trimmed.endswith("]"):
-                try:
-                    return json.loads(v_trimmed)
-                except Exception:
-                    pass
-            return [origin.strip() for origin in v.split(",") if origin.strip()]
-        return v
+        return _parse_string_list(v, strip_trailing_slash=True, reject_wildcard=True)
+
+    @field_validator("TRUSTED_PROXIES", mode="before")
+    def assemble_trusted_proxies(cls, v: Union[str, List[str]]) -> List[str]:
+        return _parse_string_list(v, strip_trailing_slash=False)
 
     @field_validator("SESSION_SECRET")
     @classmethod
@@ -82,7 +139,34 @@ class Settings(BaseSettings):
 
     @property
     def is_production(self) -> bool:
-        return self.ENVIRONMENT.lower() == "production"
+        return self.ENVIRONMENT.strip().lower() == "production"
+
+    def validate_production_security(self) -> None:
+        """Enforces strong, non-default security secrets in production."""
+        if not self.is_production:
+            return
+
+        secret = (self.SESSION_SECRET or "").strip()
+        if len(secret) < 32:
+            raise ValueError(
+                "Production startup failed: SESSION_SECRET must be at least 32 characters long."
+            )
+        if secret in KNOWN_PLACEHOLDER_SESSION_SECRETS:
+            raise ValueError(
+                "Production startup failed: SESSION_SECRET must not use the default or placeholder value."
+            )
+        if len(set(secret)) < 8:
+            raise ValueError(
+                "Production startup failed: SESSION_SECRET is insufficiently strong."
+            )
+
+    def validate_production_database(self, is_process_env: bool = True) -> None:
+        """Enforces fail-closed production database configuration validation."""
+        if not self.is_production:
+            return
+        from app.db.safety import validate_production_database_safety
+
+        validate_production_database_safety(self.DATABASE_URL, is_process_env=is_process_env)
 
     def validate_production_storage(self) -> None:
         """Enforces that production has all required storage credentials."""
